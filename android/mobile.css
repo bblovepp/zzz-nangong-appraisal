@@ -1,0 +1,25 @@
+@media (max-width: 760px) {
+  .mast-inner, main { padding-left: 12px; padding-right: 12px; }
+  .mast strong { font-size: 23px; }
+  .mast span { margin-left: 6px; }
+  nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 8px 0; }
+  nav .tab { min-height: 46px; font-size: 14px; padding:6px 2px; }
+  .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-gap: 9px 10px; }
+  .fields label { display: block; }
+  .fields select, .fields input:not([type=radio]):not([type=checkbox]) {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    margin-top: 3px;
+    font-size: 16px;
+  }
+  #pane-items .fields label:first-child { grid-column: 1 / -1; }
+  button, details>summary { min-height: 44px; }
+  details>summary { padding: 10px 0; }
+  .table-wrap { -webkit-overflow-scrolling: touch; }
+  #pane-shapes .table-wrap table { min-width: 425px; }
+}
+@media (max-width: 600px) {
+  #summary .summary-price h4 { grid-column: 2; grid-row: 1; margin: 0; }
+  #summary h4 + .summary-goods { grid-column: 2; grid-row: 2 / span 4; }
+}

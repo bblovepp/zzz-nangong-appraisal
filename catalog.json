@@ -1,0 +1,5946 @@
+[
+ {
+  "id": "Z_000",
+  "rarity": 0,
+  "type": 0,
+  "width": 3,
+  "height": 2,
+  "price": 4000000,
+  "count": 9541,
+  "candidates": [
+   {
+    "gameId": 4360067,
+    "name": "封存资料·以骸机械"
+   }
+  ],
+  "confirmed": 4360067
+ },
+ {
+  "id": "Z_001",
+  "rarity": 0,
+  "type": 0,
+  "width": 2,
+  "height": 3,
+  "price": 4000000,
+  "count": 8369,
+  "candidates": [
+   {
+    "gameId": 4360065,
+    "name": "封存资料·帕帕戈"
+   }
+  ],
+  "confirmed": 4360065
+ },
+ {
+  "id": "Z_002",
+  "rarity": 0,
+  "type": 0,
+  "width": 2,
+  "height": 2,
+  "price": 4000000,
+  "count": 6552,
+  "candidates": [
+   {
+    "name": "封存资料·黑水基地",
+    "gameId": 4360066
+   },
+   {
+    "name": "封存资料·绝密",
+    "gameId": 4360068
+   }
+  ],
+  "confirmed": null
+ },
+ {
+  "id": "Z_003",
+  "rarity": 0,
+  "type": 0,
+  "width": 2,
+  "height": 2,
+  "price": 4000000,
+  "count": 6186,
+  "candidates": [
+   {
+    "name": "封存资料·黑水基地",
+    "gameId": 4360066
+   },
+   {
+    "name": "封存资料·绝密",
+    "gameId": 4360068
+   }
+  ],
+  "confirmed": null
+ },
+ {
+  "id": "Z_004",
+  "rarity": 0,
+  "type": 0,
+  "width": 4,
+  "height": 3,
+  "price": 1800000,
+  "count": 8479,
+  "candidates": [
+   {
+    "gameId": 4360045,
+    "name": "闭路电视"
+   }
+  ],
+  "confirmed": 4360045
+ },
+ {
+  "id": "Z_005",
+  "rarity": 0,
+  "type": 0,
+  "width": 3,
+  "height": 4,
+  "price": 1800000,
+  "count": 17677,
+  "candidates": [
+   {
+    "gameId": 4360015,
+    "name": "调频电视"
+   }
+  ],
+  "confirmed": 4360015
+ },
+ {
+  "id": "Z_006",
+  "rarity": 0,
+  "type": 1,
+  "width": 3,
+  "height": 2,
+  "price": 1550000,
+  "count": 7699,
+  "candidates": [
+   {
+    "gameId": 4360057,
+    "name": "红烧牛肉布摆件"
+   }
+  ],
+  "confirmed": 4360057
+ },
+ {
+  "id": "Z_007",
+  "rarity": 0,
+  "type": 1,
+  "width": 2,
+  "height": 2,
+  "price": 1550000,
+  "count": 4864,
+  "candidates": [
+   {
+    "gameId": 4360123,
+    "name": "摆件·胆小布"
+   }
+  ],
+  "confirmed": 4360123
+ },
+ {
+  "id": "Z_008",
+  "rarity": 0,
+  "type": 1,
+  "width": 1,
+  "height": 2,
+  "price": 1550000,
+  "count": 6349,
+  "candidates": [
+   {
+    "gameId": 4360121,
+    "name": "摆件·恶魔布"
+   }
+  ],
+  "confirmed": 4360121
+ },
+ {
+  "id": "Z_009",
+  "rarity": 0,
+  "type": 0,
+  "width": 4,
+  "height": 3,
+  "price": 1500000,
+  "count": 8347,
+  "candidates": [
+   {
+    "gameId": 4360043,
+    "name": "嗯呢钟（霜晓白）"
+   }
+  ],
+  "confirmed": 4360043
+ },
+ {
+  "id": "Z_010",
+  "rarity": 0,
+  "type": 0,
+  "width": 2,
+  "height": 3,
+  "price": 1500000,
+  "count": 14206,
+  "candidates": [
+   {
+    "gameId": 4360034,
+    "name": "嗯呢钟（午夜黑）"
+   }
+  ],
+  "confirmed": 4360034
+ },
+ {
+  "id": "Z_011",
+  "rarity": 0,
+  "type": 0,
+  "width": 2,
+  "height": 2,
+  "price": 1500000,
+  "count": 12233,
+  "candidates": [
+   {
+    "name": "嗯呢钟（白昼橙）",
+    "gameId": 4360035
+   },
+   {
+    "name": "邦哥大（檀木黑）",
+    "gameId": 4360036
+   }
+  ],
+  "confirmed": null
+ },
+ {
+  "id": "Z_012",
+  "rarity": 0,
+  "type": 0,
+  "width": 2,
+  "height": 2,
+  "price": 1500000,
+  "count": 14521,
+  "candidates": [
+   {
+    "name": "嗯呢钟（白昼橙）",
+    "gameId": 4360035
+   },
+   {
+    "name": "邦哥大（檀木黑）",
+    "gameId": 4360036
+   }
+  ],
+  "confirmed": null
+ },
+ {
+  "id": "Z_013",
+  "rarity": 0,
+  "type": 0,
+  "width": 2,
+  "height": 1,
+  "price": 1500000,
+  "count": 11631,
+  "candidates": [
+   {
+    "gameId": 4360044,
+    "name": "邦哥大（琥珀橙）"
+   }
+  ],
+  "confirmed": 4360044
+ },
+ {
+  "id": "Z_014",
+  "rarity": 0,
+  "type": 0,
+  "width": 1,
+  "height": 2,
+  "price": 1500000,
+  "count": 15084,
+  "candidates": [
+   {
+    "gameId": 4360037,
+    "name": "邦哥大（象牙白）"
+   }
+  ],
+  "confirmed": 4360037
+ },
+ {
+  "id": "Z_015",
+  "rarity": 0,
+  "type": 4,
+  "width": 1,
+  "height": 2,
+  "price": 1500000,
+  "count": 6140,
+  "candidates": [
+   {
+    "gameId": 4360063,
+    "name": "红宝石"
+   }
+  ],
+  "confirmed": 4360063
+ },
+ {
+  "id": "Z_016",
+  "rarity": 0,
+  "type": 4,
+  "width": 1,
+  "height": 1,
+  "price": 1500000,
+  "count": 36522,
+  "candidates": [
+   {
+    "gameId": 4360064,
+    "name": "海蓝宝石"
+   }
+  ],
+  "confirmed": 4360064
+ },
+ {
+  "id": "Z_017",
+  "rarity": 0,
+  "type": 0,
+  "width": 3,
+  "height": 4,
+  "price": 1400000,
+  "count": 8599,
+  "candidates": [
+   {
+    "gameId": 4360011,
+    "name": "《星徽骑士典藏版》"
+   }
+  ],
+  "confirmed": 4360011
+ },
+ {
+  "id": "Z_018",
+  "rarity": 0,
+  "type": 0,
+  "width": 3,
+  "height": 2,
+  "price": 1400000,
+  "count": 12456,
+  "candidates": [
+   {
+    "gameId": 4360013,
+    "name": "《苦情慢歌》"
+   }
+  ],
+  "confirmed": 4360013
+ },
+ {
+  "id": "Z_019",
+  "rarity": 0,
+  "type": 1,
+  "width": 3,
+  "height": 2,
+  "price": 1300000,
+  "count": 7582,
+  "candidates": [
+   {
+    "gameId": 4360059,
+    "name": "香菇炖鸡布摆件"
+   }
+  ],
+  "confirmed": 4360059
+ },
+ {
+  "id": "Z_020",
+  "rarity": 0,
+  "type": 1,
+  "width": 2,
+  "height": 3,
+  "price": 1300000,
+  "count": 26849,
+  "candidates": [
+   {
+    "gameId": 4360033,
+    "name": "奶油布丁摆件"
+   }
+  ],
+  "confirmed": 4360033
+ },
+ {
+  "id": "Z_021",
+  "rarity": 0,
+  "type": 1,
+  "width": 2,
+  "height": 2,
+  "price": 1300000,
+  "count": 8587,
+  "candidates": [
+   {
+    "gameId": 4360032,
+    "name": "脆皮煎饺摆件"
+   }
+  ],
+  "confirmed": 4360032
+ },
+ {
+  "id": "Z_022",
+  "rarity": 0,
+  "type": 1,
+  "width": 1,
+  "height": 2,
+  "price": 1300000,
+  "count": 9091,
+  "candidates": [
+   {
+    "gameId": 4360031,
+    "name": "燃油汽水摆件"
+   }
+  ],
+  "confirmed": 4360031
+ },
+ {
+  "id": "Z_023",
+  "rarity": 0,
+  "type": 2,
+  "width": 2,
+  "height": 3,
+  "price": 1250000,
+  "count": 13886,
+  "candidates": [
+   {
+    "gameId": 4320280,
+    "name": "传奇武备·锋御-Lv.60"
+   }
+  ],
+  "confirmed": 4320280
+ },
+ {
+  "id": "Z_024",
+  "rarity": 0,
+  "type": 2,
+  "width": 2,
+  "height": 1,
+  "price": 1250000,
+  "count": 15293,
+  "candidates": [
+   {
+    "gameId": 4320279,
+    "name": "传奇武备·支援·改-Lv.60"
+   }
+  ],
+  "confirmed": 4320279
+ },
+ {
+  "id": "Z_025",
+  "rarity": 0,
+  "type": 2,
+  "width": 2,
+  "height": 1,
+  "price": 1200000,
+  "count": 15605,
+  "candidates": [
+   {
+    "name": "传奇武备·命破-Lv.60",
+    "gameId": 4320275
+   },
+   {
+    "name": "传奇武备·异常·改-Lv.60",
+    "gameId": 4320278
+   }
+  ],
+  "confirmed": null
+ },
+ {
+  "id": "Z_026",
+  "rarity": 0,
+  "type": 2,
+  "width": 2,
+  "height": 1,
+  "price": 1200000,
+  "count": 6160,
+  "candidates": [
+   {
+    "name": "传奇武备·命破-Lv.60",
+    "gameId": 4320275
+   },
+   {
+    "name": "传奇武备·异常·改-Lv.60",
+    "gameId": 4320278
+   }
+  ],
+  "confirmed": null
+ },
+ {
+  "id": "Z_027",
+  "rarity": 0,
+  "type": 4,
+  "width": 1,
+  "height": 2,
+  "price": 1200000,
+  "count": 18293,
+  "candidates": [
+   {
+    "gameId": 412021319,
+    "name": "星愿秘语"
+   }
+  ],
+  "confirmed": 412021319
+ },
+ {
+  "id": "Z_028",
+  "rarity": 0,
+  "type": 2,
+  "width": 3,
+  "height": 2,
+  "price": 1150000,
+  "count": 5142,
+  "candidates": [
+   {
+    "gameId": 4320276,
+    "name": "传奇武备·防护-Lv.60"
+   }
+  ],
+  "confirmed": 4320276
+ },
+ {
+  "id": "Z_029",
+  "rarity": 0,
+  "type": 5,
+  "width": 2,
+  "height": 1,
+  "price": 1150000,
+  "count": 19375,
+  "candidates": [
+   {
+    "gameId": 412021318,
+    "name": "喵呜礼帽"
+   }
+  ],
+  "confirmed": 412021318
+ },
+ {
+  "id": "Z_030",
+  "rarity": 0,
+  "type": 0,
+  "width": 2,
+  "height": 1,
+  "price": 1150000,
+  "count": 18060,
+  "candidates": [
+   {
+    "gameId": 4340302,
+    "name": "光映中心顶层会议室"
+   }
+  ],
+  "confirmed": 4340302
+ },
+ {
+  "id": "Z_031",
+  "rarity": 0,
+  "type": 0,
+  "width": 1,
+  "height": 2,
+  "price": 1150000,
+  "count": 28612,
+  "candidates": [
+   {
+    "gameId": 4340301,
+    "name": "巴哈姆特仓库二层"
+   }
+  ],
+  "confirmed": 4340301
+ },
+ {
+  "id": "Z_032",
+  "rarity": 0,
+  "type": 5,
+  "width": 1,
+  "height": 1,
+  "price": 1150000,
+  "count": 15902,
+  "candidates": [
+   {
+    "gameId": 412011328,
+    "name": "「狗头保命」"
+   }
+  ],
+  "confirmed": 412011328
+ },
+ {
+  "id": "Z_033",
+  "rarity": 0,
+  "type": 2,
+  "width": 2,
+  "height": 3,
+  "price": 1100000,
+  "count": 5105,
+  "candidates": [
+   {
+    "gameId": 4320277,
+    "name": "传奇武备·强攻·改-Lv.60"
+   }
+  ],
+  "confirmed": 4320277
+ },
+ {
+  "id": "Z_034",
+  "rarity": 0,
+  "type": 4,
+  "width": 1,
+  "height": 2,
+  "price": 1100000,
+  "count": 5045,
+  "candidates": [
+   {
+    "gameId": 4360062,
+    "name": "黄玉"
+   }
+  ],
+  "confirmed": 4360062
+ },
+ {
+  "id": "Z_035",
+  "rarity": 0,
+  "type": 2,
+  "width": 1,
+  "height": 2,
+  "price": 1100000,
+  "count": 11858,
+  "candidates": [
+   {
+    "gameId": 4320274,
+    "name": "传奇武备·支援-Lv.60"
+   }
+  ],
+  "confirmed": 4320274
+ },
+ {
+  "id": "Z_036",
+  "rarity": 0,
+  "type": 4,
+  "width": 1,
+  "height": 1,
+  "price": 1100000,
+  "count": 7270,
+  "candidates": [
+   {
+    "gameId": 4360061,
+    "name": "祖母绿"
+   }
+  ],
+  "confirmed": 4360061
+ },
+ {
+  "id": "Z_037",
+  "rarity": 0,
+  "type": 2,
+  "width": 3,
+  "height": 2,
+  "price": 1050000,
+  "count": 19513,
+  "candidates": [
+   {
+    "gameId": 4320273,
+    "name": "传奇武备·异常-Lv.60"
+   }
+  ],
+  "confirmed": 4320273
+ },
+ {
+  "id": "Z_038",
+  "rarity": 0,
+  "type": 1,
+  "width": 2,
+  "height": 3,
+  "price": 1050000,
+  "count": 15380,
+  "candidates": [
+   {
+    "gameId": 4360060,
+    "name": "酸菜布摆件"
+   }
+  ],
+  "confirmed": 4360060
+ },
+ {
+  "id": "Z_039",
+  "rarity": 0,
+  "type": 1,
+  "width": 2,
+  "height": 2,
+  "price": 1050000,
+  "count": 16452,
+  "candidates": [
+   {
+    "gameId": 4360122,
+    "name": "摆件·天使布"
+   }
+  ],
+  "confirmed": 4360122
+ },
+ {
+  "id": "Z_040",
+  "rarity": 0,
+  "type": 1,
+  "width": 1,
+  "height": 2,
+  "price": 1050000,
+  "count": 7153,
+  "candidates": [
+   {
+    "gameId": 4360058,
+    "name": "鲜虾鱼板布摆件"
+   }
+  ],
+  "confirmed": 4360058
+ },
+ {
+  "id": "Z_041",
+  "rarity": 0,
+  "type": 2,
+  "width": 2,
+  "height": 3,
+  "price": 1000000,
+  "count": 5052,
+  "candidates": [
+   {
+    "gameId": 4320272,
+    "name": "传奇武备·击破-Lv.60"
+   }
+  ],
+  "confirmed": 4320272
+ },
+ {
+  "id": "Z_042",
+  "rarity": 0,
+  "type": 2,
+  "width": 3,
+  "height": 2,
+  "price": 950000,
+  "count": 5122,
+  "candidates": [
+   {
+    "gameId": 4320271,
+    "name": "传奇武备·强攻-Lv.60"
+   }
+  ],
+  "confirmed": 4320271
+ },
+ {
+  "id": "Z_043",
+  "rarity": 0,
+  "type": 5,
+  "width": 2,
+  "height": 1,
+  "price": 850000,
+  "count": 28072,
+  "candidates": [
+   {
+    "gameId": 412021314,
+    "name": "星芒十字"
+   }
+  ],
+  "confirmed": 412021314
+ },
+ {
+  "id": "Z_044",
+  "rarity": 0,
+  "type": 5,
+  "width": 1,
+  "height": 1,
+  "price": 850000,
+  "count": 38469,
+  "candidates": [
+   {
+    "gameId": 412011306,
+    "name": "邦邦布帮帮"
+   }
+  ],
+  "confirmed": 412011306
+ },
+ {
+  "id": "Z_045",
+  "rarity": 0,
+  "type": 2,
+  "width": 2,
+  "height": 1,
+  "price": 200000,
+  "count": 62837,
+  "candidates": [
+   {
+    "gameId": 4334403,
+    "name": "骸影·焚昼余火"
+   }
+  ],
+  "confirmed": 4334403
+ },
+ {
+  "id": "Z_046",
+  "rarity": 0,
+  "type": 2,
+  "width": 1,
+  "height": 2,
+  "price": 200000,
+  "count": 104845,
+  "candidates": [
+   {
+    "gameId": 4334404,
+    "name": "骸影·太初梦魇"
+   }
+  ],
+  "confirmed": 4334404
+ },
+ {
+  "id": "S_000",
+  "rarity": 1,
+  "type": 1,
+  "width": 3,
+  "height": 3,
+  "price": 1800000,
+  "count": 29006,
+  "candidates": [
+   {
+    "gameId": 4150024,
+    "name": "云魄琴炉"
+   }
+  ],
+  "confirmed": 4150024
+ },
+ {
+  "id": "S_001",
+  "rarity": 1,
+  "type": 0,
+  "width": 2,
+  "height": 2,
+  "price": 1750000,
+  "count": 32125,
+  "candidates": [
+   {
+    "gameId": 4360007,
+    "name": "界限测量仪"
+   }
+  ],
+  "confirmed": 4360007
+ },
+ {
+  "id": "S_002",
+  "rarity": 1,
+  "type": 1,
+  "width": 3,
+  "height": 4,
+  "price": 1600000,
+  "count": 42781,
+  "candidates": [
+   {
+    "gameId": 4150015,
+    "name": "谐振锚"
+   }
+  ],
+  "confirmed": 4150015
+ },
+ {
+  "id": "S_003",
+  "rarity": 1,
+  "type": 1,
+  "width": 1,
+  "height": 1,
+  "price": 1500000,
+  "count": 11815,
+  "candidates": [
+   {
+    "gameId": 4150022,
+    "name": "守一玄佩"
+   }
+  ],
+  "confirmed": 4150022
+ },
+ {
+  "id": "S_004",
+  "rarity": 1,
+  "type": 1,
+  "width": 2,
+  "height": 3,
+  "price": 1400000,
+  "count": 63786,
+  "candidates": [
+   {
+    "gameId": 4150020,
+    "name": "相位桩"
+   }
+  ],
+  "confirmed": 4150020
+ },
+ {
+  "id": "S_005",
+  "rarity": 1,
+  "type": 0,
+  "width": 2,
+  "height": 3,
+  "price": 1300000,
+  "count": 56540,
+  "candidates": [
+   {
+    "gameId": 4360009,
+    "name": "战术电脑"
+   }
+  ],
+  "confirmed": 4360009
+ },
+ {
+  "id": "S_006",
+  "rarity": 1,
+  "type": 0,
+  "width": 2,
+  "height": 2,
+  "price": 1300000,
+  "count": 49687,
+  "candidates": [
+   {
+    "gameId": 4360006,
+    "name": "信号探测器"
+   }
+  ],
+  "confirmed": 4360006
+ },
+ {
+  "id": "S_007",
+  "rarity": 1,
+  "type": 1,
+  "width": 3,
+  "height": 4,
+  "price": 1200000,
+  "count": 61480,
+  "candidates": [
+   {
+    "gameId": 4150018,
+    "name": "太素袍"
+   }
+  ],
+  "confirmed": 4150018
+ },
+ {
+  "id": "S_008",
+  "rarity": 1,
+  "type": 0,
+  "width": 2,
+  "height": 3,
+  "price": 1200000,
+  "count": 43888,
+  "candidates": [
+   {
+    "gameId": 4360008,
+    "name": "机密资料"
+   }
+  ],
+  "confirmed": 4360008
+ },
+ {
+  "id": "S_009",
+  "rarity": 1,
+  "type": 1,
+  "width": 2,
+  "height": 2,
+  "price": 1100000,
+  "count": 16555,
+  "candidates": [
+   {
+    "gameId": 4150013,
+    "name": "洞明镜"
+   }
+  ],
+  "confirmed": 4150013
+ },
+ {
+  "id": "S_010",
+  "rarity": 1,
+  "type": 1,
+  "width": 2,
+  "height": 1,
+  "price": 1090000,
+  "count": 18150,
+  "candidates": [
+   {
+    "gameId": 4360002,
+    "name": "稳压分流器"
+   }
+  ],
+  "confirmed": 4360002
+ },
+ {
+  "id": "S_011",
+  "rarity": 1,
+  "type": 1,
+  "width": 4,
+  "height": 3,
+  "price": 1050000,
+  "count": 66129,
+  "candidates": [
+   {
+    "gameId": 4150025,
+    "name": "云门叠"
+   }
+  ],
+  "confirmed": 4150025
+ },
+ {
+  "id": "S_012",
+  "rarity": 1,
+  "type": 1,
+  "width": 3,
+  "height": 4,
+  "price": 980000,
+  "count": 14358,
+  "candidates": [
+   {
+    "gameId": 4360028,
+    "name": "西蓝布摆件"
+   }
+  ],
+  "confirmed": 4360028
+ },
+ {
+  "id": "S_013",
+  "rarity": 1,
+  "type": 1,
+  "width": 3,
+  "height": 3,
+  "price": 980000,
+  "count": 7830,
+  "candidates": [
+   {
+    "gameId": 4360024,
+    "name": "萝布摆件"
+   }
+  ],
+  "confirmed": 4360024
+ },
+ {
+  "id": "S_014",
+  "rarity": 1,
+  "type": 1,
+  "width": 3,
+  "height": 2,
+  "price": 980000,
+  "count": 35100,
+  "candidates": [
+   {
+    "gameId": 4360025,
+    "name": "菠萝布摆件"
+   }
+  ],
+  "confirmed": 4360025
+ },
+ {
+  "id": "S_015",
+  "rarity": 1,
+  "type": 1,
+  "width": 2,
+  "height": 3,
+  "price": 980000,
+  "count": 68403,
+  "candidates": [
+   {
+    "gameId": 4360023,
+    "name": "茄子布摆件"
+   }
+  ],
+  "confirmed": 4360023
+ },
+ {
+  "id": "S_016",
+  "rarity": 1,
+  "type": 1,
+  "width": 2,
+  "height": 2,
+  "price": 980000,
+  "count": 11358,
+  "candidates": [
+   {
+    "name": "镇厄面",
+    "gameId": 4150027
+   },
+   {
+    "name": "白菜布摆件",
+    "gameId": 4360022
+   },
+   {
+    "name": "西瓜布摆件",
+    "gameId": 4360027
+   },
+   {
+    "name": "番茄布摆件",
+    "gameId": 4360029
+   }
+  ],
+  "confirmed": 4150027
+ },
+ {
+  "id": "S_017",
+  "rarity": 1,
+  "type": 1,
+  "width": 2,
+  "height": 2,
+  "price": 980000,
+  "count": 5137,
+  "candidates": [
+   {
+    "name": "镇厄面",
+    "gameId": 4150027
+   },
+   {
+    "name": "白菜布摆件",
+    "gameId": 4360022
+   },
+   {
+    "name": "西瓜布摆件",
+    "gameId": 4360027
+   },
+   {
+    "name": "番茄布摆件",
+    "gameId": 4360029
+   }
+  ],
+  "confirmed": 4360022
+ },
+ {
+  "id": "S_018",
+  "rarity": 1,
+  "type": 1,
+  "width": 2,
+  "height": 2,
+  "price": 980000,
+  "count": 20070,
+  "candidates": [
+   {
+    "name": "镇厄面",
+    "gameId": 4150027
+   },
+   {
+    "name": "白菜布摆件",
+    "gameId": 4360022
+   },
+   {
+    "name": "西瓜布摆件",
+    "gameId": 4360027
+   },
+   {
+    "name": "番茄布摆件",
+    "gameId": 4360029
+   }
+  ],
+  "confirmed": 4360027
+ },
+ {
+  "id": "S_019",
+  "rarity": 1,
+  "type": 1,
+  "width": 2,
+  "height": 2,
+  "price": 980000,
+  "count": 28382,
+  "candidates": [
+   {
+    "name": "镇厄面",
+    "gameId": 4150027
+   },
+   {
+    "name": "白菜布摆件",
+    "gameId": 4360022
+   },
+   {
+    "name": "西瓜布摆件",
+    "gameId": 4360027
+   },
+   {
+    "name": "番茄布摆件",
+    "gameId": 4360029
+   }
+  ],
+  "confirmed": 4360029
+ },
+ {
+  "id": "S_020",
+  "rarity": 1,
+  "type": 1,
+  "width": 1,
+  "height": 2,
+  "price": 980000,
+  "count": 47627,
+  "candidates": [
+   {
+    "gameId": 4360030,
+    "name": "玉米布摆件"
+   }
+  ],
+  "confirmed": 4360030
+ },
+ {
+  "id": "S_021",
+  "rarity": 1,
+  "type": 1,
+  "width": 1,
+  "height": 1,
+  "price": 980000,
+  "count": 35218,
+  "candidates": [
+   {
+    "gameId": 4360026,
+    "name": "椰布摆件"
+   }
+  ],
+  "confirmed": 4360026
+ },
+ {
+  "id": "S_022",
+  "rarity": 1,
+  "type": 1,
+  "width": 3,
+  "height": 3,
+  "price": 900000,
+  "count": 32769,
+  "candidates": [
+   {
+    "gameId": 4150021,
+    "name": "松烟釜"
+   }
+  ],
+  "confirmed": 4150021
+ },
+ {
+  "id": "S_023",
+  "rarity": 1,
+  "type": 1,
+  "width": 2,
+  "height": 2,
+  "price": 850000,
+  "count": 19357,
+  "candidates": [
+   {
+    "gameId": 4150016,
+    "name": "金粟渡"
+   }
+  ],
+  "confirmed": 4150016
+ },
+ {
+  "id": "S_024",
+  "rarity": 1,
+  "type": 1,
+  "width": 2,
+  "height": 2,
+  "price": 750000,
+  "count": 11424,
+  "candidates": [
+   {
+    "gameId": 4150003,
+    "name": "以太罗盘"
+   }
+  ],
+  "confirmed": 4150003
+ },
+ {
+  "id": "S_025",
+  "rarity": 1,
+  "type": 1,
+  "width": 1,
+  "height": 1,
+  "price": 720000,
+  "count": 88193,
+  "candidates": [
+   {
+    "gameId": 4150017,
+    "name": "存思清铃"
+   }
+  ],
+  "confirmed": 4150017
+ },
+ {
+  "id": "S_026",
+  "rarity": 1,
+  "type": 1,
+  "width": 2,
+  "height": 1,
+  "price": 680000,
+  "count": 26312,
+  "candidates": [
+   {
+    "gameId": 4150011,
+    "name": "心斋镇纸"
+   }
+  ],
+  "confirmed": 4150011
+ },
+ {
+  "id": "S_027",
+  "rarity": 1,
+  "type": 1,
+  "width": 3,
+  "height": 2,
+  "price": 620000,
+  "count": 44318,
+  "candidates": [
+   {
+    "gameId": 4150019,
+    "name": "辰砂碾"
+   }
+  ],
+  "confirmed": 4150019
+ },
+ {
+  "id": "S_028",
+  "rarity": 1,
+  "type": 2,
+  "width": 2,
+  "height": 2,
+  "price": 580000,
+  "count": 12504,
+  "candidates": [
+   {
+    "gameId": 4333534,
+    "name": "高阶异体刃·突进"
+   }
+  ],
+  "confirmed": 4333534
+ },
+ {
+  "id": "S_029",
+  "rarity": 1,
+  "type": 5,
+  "width": 3,
+  "height": 3,
+  "price": 550000,
+  "count": 39410,
+  "candidates": [
+   {
+    "gameId": 4150012,
+    "name": "归藏靴"
+   }
+  ],
+  "confirmed": 4150012
+ },
+ {
+  "id": "S_030",
+  "rarity": 1,
+  "type": 2,
+  "width": 1,
+  "height": 2,
+  "price": 550000,
+  "count": 64607,
+  "candidates": [
+   {
+    "gameId": 4333514,
+    "name": "高阶异体刃·格挡"
+   }
+  ],
+  "confirmed": 4333514
+ },
+ {
+  "id": "S_031",
+  "rarity": 1,
+  "type": 2,
+  "width": 2,
+  "height": 2,
+  "price": 520000,
+  "count": 9958,
+  "candidates": [
+   {
+    "gameId": 4333524,
+    "name": "高阶异体刃·强斩"
+   }
+  ],
+  "confirmed": 4333524
+ },
+ {
+  "id": "S_032",
+  "rarity": 1,
+  "type": 3,
+  "width": 2,
+  "height": 1,
+  "price": 500000,
+  "count": 64511,
+  "candidates": [
+   {
+    "gameId": 4300456,
+    "name": "高密电路板"
+   }
+  ],
+  "confirmed": 4300456
+ },
+ {
+  "id": "S_033",
+  "rarity": 1,
+  "type": 0,
+  "width": 1,
+  "height": 1,
+  "price": 500000,
+  "count": 62426,
+  "candidates": [
+   {
+    "gameId": 4340209,
+    "name": "光映中心一层休息室"
+   }
+  ],
+  "confirmed": 4340209
+ },
+ {
+  "id": "S_034",
+  "rarity": 1,
+  "type": 1,
+  "width": 4,
+  "height": 3,
+  "price": 480000,
+  "count": 98309,
+  "candidates": [
+   {
+    "gameId": 4150006,
+    "name": "调息蒲榻"
+   }
+  ],
+  "confirmed": 4150006
+ },
+ {
+  "id": "S_035",
+  "rarity": 1,
+  "type": 0,
+  "width": 1,
+  "height": 2,
+  "price": 460000,
+  "count": 88935,
+  "candidates": [
+   {
+    "gameId": 4340204,
+    "name": "绮梦沙滩魅影水族馆西门"
+   }
+  ],
+  "confirmed": 4340204
+ },
+ {
+  "id": "S_036",
+  "rarity": 1,
+  "type": 0,
+  "width": 1,
+  "height": 1,
+  "price": 460000,
+  "count": 64861,
+  "candidates": [
+   {
+    "gameId": 4340203,
+    "name": "无力野人镇仓储中心二层板房"
+   }
+  ],
+  "confirmed": 4340203
+ },
+ {
+  "id": "S_037",
+  "rarity": 1,
+  "type": 1,
+  "width": 2,
+  "height": 1,
+  "price": 450000,
+  "count": 6952,
+  "candidates": [
+   {
+    "gameId": 4150023,
+    "name": "静笃护腕"
+   }
+  ],
+  "confirmed": 4150023
+ },
+ {
+  "id": "S_038",
+  "rarity": 1,
+  "type": 1,
+  "width": 3,
+  "height": 3,
+  "price": 420000,
+  "count": 32226,
+  "candidates": [
+   {
+    "gameId": 4150004,
+    "name": "璃光甑"
+   }
+  ],
+  "confirmed": 4150004
+ },
+ {
+  "id": "S_039",
+  "rarity": 1,
+  "type": 0,
+  "width": 2,
+  "height": 1,
+  "price": 400000,
+  "count": 50072,
+  "candidates": [
+   {
+    "gameId": 4340202,
+    "name": "风蚀公路加油站"
+   }
+  ],
+  "confirmed": 4340202
+ },
+ {
+  "id": "S_040",
+  "rarity": 1,
+  "type": 1,
+  "width": 1,
+  "height": 1,
+  "price": 400000,
+  "count": 61733,
+  "candidates": [
+   {
+    "gameId": 4150026,
+    "name": "醒心促愈素"
+   }
+  ],
+  "confirmed": 4150026
+ },
+ {
+  "id": "S_041",
+  "rarity": 1,
+  "type": 0,
+  "width": 1,
+  "height": 1,
+  "price": 400000,
+  "count": 41700,
+  "candidates": [
+   {
+    "gameId": 4340102,
+    "name": "风蚀公路汽车旅馆二层"
+   }
+  ],
+  "confirmed": 4340102
+ },
+ {
+  "id": "S_042",
+  "rarity": 1,
+  "type": 2,
+  "width": 2,
+  "height": 1,
+  "price": 386000,
+  "count": 8385,
+  "candidates": [
+   {
+    "gameId": 4331504,
+    "name": "高阶抗蚀器"
+   }
+  ],
+  "confirmed": 4331504
+ },
+ {
+  "id": "S_043",
+  "rarity": 1,
+  "type": 1,
+  "width": 1,
+  "height": 2,
+  "price": 360000,
+  "count": 38556,
+  "candidates": [
+   {
+    "gameId": 4150014,
+    "name": "天青杵"
+   }
+  ],
+  "confirmed": 4150014
+ },
+ {
+  "id": "S_044",
+  "rarity": 1,
+  "type": 0,
+  "width": 2,
+  "height": 1,
+  "price": 340000,
+  "count": 18263,
+  "candidates": [
+   {
+    "gameId": 4340208,
+    "name": "光映中心二层会客室"
+   }
+  ],
+  "confirmed": 4340208
+ },
+ {
+  "id": "S_045",
+  "rarity": 1,
+  "type": 0,
+  "width": 1,
+  "height": 1,
+  "price": 340000,
+  "count": 44142,
+  "candidates": [
+   {
+    "gameId": 4340201,
+    "name": "无力野人镇芝邦邦餐厅"
+   }
+  ],
+  "confirmed": 4340201
+ },
+ {
+  "id": "S_046",
+  "rarity": 1,
+  "type": 1,
+  "width": 1,
+  "height": 2,
+  "price": 300000,
+  "count": 19202,
+  "candidates": [
+   {
+    "gameId": 4150009,
+    "name": "百露雾剂"
+   }
+  ],
+  "confirmed": 4150009
+ },
+ {
+  "id": "S_047",
+  "rarity": 1,
+  "type": 0,
+  "width": 1,
+  "height": 2,
+  "price": 280000,
+  "count": 57417,
+  "candidates": [
+   {
+    "gameId": 4340206,
+    "name": "六昏街录像店一楼"
+   }
+  ],
+  "confirmed": 4340206
+ },
+ {
+  "id": "S_048",
+  "rarity": 1,
+  "type": 0,
+  "width": 1,
+  "height": 1,
+  "price": 280000,
+  "count": 55016,
+  "candidates": [
+   {
+    "gameId": 4340207,
+    "name": "白鸽二期工程顶层"
+   }
+  ],
+  "confirmed": 4340207
+ },
+ {
+  "id": "S_049",
+  "rarity": 1,
+  "type": 3,
+  "width": 2,
+  "height": 1,
+  "price": 274000,
+  "count": 17318,
+  "candidates": [
+   {
+    "gameId": 4300455,
+    "name": "微波发射器"
+   }
+  ],
+  "confirmed": 4300455
+ },
+ {
+  "id": "S_050",
+  "rarity": 1,
+  "type": 1,
+  "width": 1,
+  "height": 2,
+  "price": 240000,
+  "count": 36785,
+  "candidates": [
+   {
+    "gameId": 4150028,
+    "name": "异构抗凝膏"
+   }
+  ],
+  "confirmed": 4150028
+ },
+ {
+  "id": "S_051",
+  "rarity": 1,
+  "type": 1,
+  "width": 2,
+  "height": 2,
+  "price": 220000,
+  "count": 31767,
+  "candidates": [
+   {
+    "gameId": 4150008,
+    "name": "雪芽钵"
+   }
+  ],
+  "confirmed": 4150008
+ },
+ {
+  "id": "S_052",
+  "rarity": 1,
+  "type": 2,
+  "width": 2,
+  "height": 2,
+  "price": 200000,
+  "count": 13729,
+  "candidates": [
+   {
+    "gameId": 4325509,
+    "name": "高阶武备·支援·改-Lv.50"
+   }
+  ],
+  "confirmed": 4325509
+ },
+ {
+  "id": "S_053",
+  "rarity": 1,
+  "type": 2,
+  "width": 1,
+  "height": 2,
+  "price": 200000,
+  "count": 7456,
+  "candidates": [
+   {
+    "gameId": 4325510,
+    "name": "高阶武备·锋御-Lv.50"
+   }
+  ],
+  "confirmed": 4325510
+ },
+ {
+  "id": "S_054",
+  "rarity": 1,
+  "type": 2,
+  "width": 2,
+  "height": 1,
+  "price": 195000,
+  "count": 24896,
+  "candidates": [
+   {
+    "gameId": 4325505,
+    "name": "高阶武备·命破-Lv.50"
+   }
+  ],
+  "confirmed": 4325505
+ },
+ {
+  "id": "S_055",
+  "rarity": 1,
+  "type": 2,
+  "width": 1,
+  "height": 2,
+  "price": 195000,
+  "count": 19960,
+  "candidates": [
+   {
+    "gameId": 4325508,
+    "name": "高阶武备·异常·改-Lv.50"
+   }
+  ],
+  "confirmed": 4325508
+ },
+ {
+  "id": "S_056",
+  "rarity": 1,
+  "type": 2,
+  "width": 1,
+  "height": 2,
+  "price": 190000,
+  "count": 45748,
+  "candidates": [
+   {
+    "gameId": 4325506,
+    "name": "高阶武备·防护-Lv.50"
+   }
+  ],
+  "confirmed": 4325506
+ },
+ {
+  "id": "S_057",
+  "rarity": 1,
+  "type": 2,
+  "width": 2,
+  "height": 1,
+  "price": 185000,
+  "count": 6180,
+  "candidates": [
+   {
+    "gameId": 4325507,
+    "name": "高阶武备·强攻·改-Lv.50"
+   }
+  ],
+  "confirmed": 4325507
+ },
+ {
+  "id": "S_058",
+  "rarity": 1,
+  "type": 2,
+  "width": 1,
+  "height": 1,
+  "price": 185000,
+  "count": 59949,
+  "candidates": [
+   {
+    "gameId": 4325504,
+    "name": "高阶武备·支援-Lv.50"
+   }
+  ],
+  "confirmed": 4325504
+ },
+ {
+  "id": "S_059",
+  "rarity": 1,
+  "type": 3,
+  "width": 2,
+  "height": 1,
+  "price": 182000,
+  "count": 44967,
+  "candidates": [
+   {
+    "gameId": 4300453,
+    "name": "传感器套件"
+   }
+  ],
+  "confirmed": 4300453
+ },
+ {
+  "id": "S_060",
+  "rarity": 1,
+  "type": 4,
+  "width": 2,
+  "height": 2,
+  "price": 180000,
+  "count": 43685,
+  "candidates": [
+   {
+    "gameId": 412021103,
+    "name": "翠璎聆风"
+   }
+  ],
+  "confirmed": 412021103
+ },
+ {
+  "id": "S_061",
+  "rarity": 1,
+  "type": 2,
+  "width": 2,
+  "height": 2,
+  "price": 180000,
+  "count": 6503,
+  "candidates": [
+   {
+    "gameId": 4325503,
+    "name": "高阶武备·异常-Lv.50"
+   }
+  ],
+  "confirmed": 4325503
+ },
+ {
+  "id": "S_062",
+  "rarity": 1,
+  "type": 1,
+  "width": 1,
+  "height": 2,
+  "price": 180000,
+  "count": 37930,
+  "candidates": [
+   {
+    "gameId": 4150007,
+    "name": "滤净瓶"
+   }
+  ],
+  "confirmed": 4150007
+ },
+ {
+  "id": "S_063",
+  "rarity": 1,
+  "type": 4,
+  "width": 1,
+  "height": 2,
+  "price": 180000,
+  "count": 69702,
+  "candidates": [
+   {
+    "gameId": 412011129,
+    "name": "天使之音"
+   }
+  ],
+  "confirmed": 412011129
+ },
+ {
+  "id": "S_064",
+  "rarity": 1,
+  "type": 4,
+  "width": 1,
+  "height": 1,
+  "price": 180000,
+  "count": 56755,
+  "candidates": [
+   {
+    "gameId": 412021115,
+    "name": "璇玑吞霄​"
+   }
+  ],
+  "confirmed": 412021115
+ },
+ {
+  "id": "S_065",
+  "rarity": 1,
+  "type": 2,
+  "width": 2,
+  "height": 1,
+  "price": 175000,
+  "count": 16578,
+  "candidates": [
+   {
+    "gameId": 4325501,
+    "name": "高阶武备·强攻-Lv.50"
+   }
+  ],
+  "confirmed": 4325501
+ },
+ {
+  "id": "S_066",
+  "rarity": 1,
+  "type": 2,
+  "width": 1,
+  "height": 1,
+  "price": 175000,
+  "count": 36878,
+  "candidates": [
+   {
+    "gameId": 4325502,
+    "name": "高阶武备·击破-Lv.50"
+   }
+  ],
+  "confirmed": 4325502
+ },
+ {
+  "id": "S_067",
+  "rarity": 1,
+  "type": 2,
+  "width": 3,
+  "height": 2,
+  "price": 170000,
+  "count": 50504,
+  "candidates": [
+   {
+    "gameId": 4325410,
+    "name": "高阶武备·锋御-Lv.40"
+   }
+  ],
+  "confirmed": 4325410
+ },
+ {
+  "id": "S_068",
+  "rarity": 1,
+  "type": 2,
+  "width": 1,
+  "height": 2,
+  "price": 170000,
+  "count": 13985,
+  "candidates": [
+   {
+    "gameId": 4325409,
+    "name": "高阶武备·支援·改-Lv.40"
+   }
+  ],
+  "confirmed": 4325409
+ },
+ {
+  "id": "S_069",
+  "rarity": 1,
+  "type": 2,
+  "width": 2,
+  "height": 2,
+  "price": 165000,
+  "count": 18335,
+  "candidates": [
+   {
+    "gameId": 4325405,
+    "name": "高阶武备·命破-Lv.40"
+   }
+  ],
+  "confirmed": 4325405
+ },
+ {
+  "id": "S_070",
+  "rarity": 1,
+  "type": 2,
+  "width": 2,
+  "height": 1,
+  "price": 165000,
+  "count": 7286,
+  "candidates": [
+   {
+    "gameId": 4325408,
+    "name": "高阶武备·异常·改-Lv.40"
+   }
+  ],
+  "confirmed": 4325408
+ },
+ {
+  "id": "S_071",
+  "rarity": 1,
+  "type": 4,
+  "width": 2,
+  "height": 1,
+  "price": 160000,
+  "count": 18641,
+  "candidates": [
+   {
+    "gameId": 412011126,
+    "name": "百财皆来"
+   }
+  ],
+  "confirmed": 412011126
+ },
+ {
+  "id": "S_072",
+  "rarity": 1,
+  "type": 4,
+  "width": 1,
+  "height": 2,
+  "price": 160000,
+  "count": 76044,
+  "candidates": [
+   {
+    "gameId": 412021107,
+    "name": "轻浪衔珠"
+   }
+  ],
+  "confirmed": 412021107
+ },
+ {
+  "id": "S_073",
+  "rarity": 1,
+  "type": 4,
+  "width": 1,
+  "height": 1,
+  "price": 160000,
+  "count": 63479,
+  "candidates": [
+   {
+    "gameId": 412011327,
+    "name": "南瓜杰克"
+   }
+  ],
+  "confirmed": 412011327
+ },
+ {
+  "id": "S_074",
+  "rarity": 1,
+  "type": 2,
+  "width": 1,
+  "height": 1,
+  "price": 160000,
+  "count": 65221,
+  "candidates": [
+   {
+    "gameId": 4325406,
+    "name": "高阶武备·防护-Lv.40"
+   }
+  ],
+  "confirmed": 4325406
+ },
+ {
+  "id": "S_075",
+  "rarity": 1,
+  "type": 2,
+  "width": 3,
+  "height": 2,
+  "price": 155000,
+  "count": 37358,
+  "candidates": [
+   {
+    "gameId": 4325407,
+    "name": "高阶武备·强攻·改-Lv.40"
+   }
+  ],
+  "confirmed": 4325407
+ },
+ {
+  "id": "S_076",
+  "rarity": 1,
+  "type": 2,
+  "width": 2,
+  "height": 2,
+  "price": 155000,
+  "count": 34615,
+  "candidates": [
+   {
+    "gameId": 4325404,
+    "name": "高阶武备·支援-Lv.40"
+   }
+  ],
+  "confirmed": 4325404
+ },
+ {
+  "id": "S_077",
+  "rarity": 1,
+  "type": 2,
+  "width": 1,
+  "height": 1,
+  "price": 150000,
+  "count": 20048,
+  "candidates": [
+   {
+    "gameId": 4325403,
+    "name": "高阶武备·异常-Lv.40"
+   }
+  ],
+  "confirmed": 4325403
+ },
+ {
+  "id": "S_078",
+  "rarity": 1,
+  "type": 1,
+  "width": 2,
+  "height": 2,
+  "price": 145000,
+  "count": 23193,
+  "candidates": [
+   {
+    "gameId": 4200101,
+    "name": "黄金花椰菜"
+   }
+  ],
+  "confirmed": 4200101
+ },
+ {
+  "id": "S_079",
+  "rarity": 1,
+  "type": 2,
+  "width": 2,
+  "height": 1,
+  "price": 145000,
+  "count": 17543,
+  "candidates": [
+   {
+    "gameId": 4325402,
+    "name": "高阶武备·击破-Lv.40"
+   }
+  ],
+  "confirmed": 4325402
+ },
+ {
+  "id": "S_080",
+  "rarity": 1,
+  "type": 1,
+  "width": 1,
+  "height": 2,
+  "price": 145000,
+  "count": 11719,
+  "candidates": [
+   {
+    "gameId": 4200102,
+    "name": "黄金蘑菇"
+   }
+  ],
+  "confirmed": 4200102
+ },
+ {
+  "id": "S_081",
+  "rarity": 1,
+  "type": 2,
+  "width": 3,
+  "height": 2,
+  "price": 140000,
+  "count": 35672,
+  "candidates": [
+   {
+    "gameId": 4325401,
+    "name": "高阶武备·强攻-Lv.40"
+   }
+  ],
+  "confirmed": 4325401
+ },
+ {
+  "id": "S_082",
+  "rarity": 1,
+  "type": 4,
+  "width": 2,
+  "height": 2,
+  "price": 135000,
+  "count": 40727,
+  "candidates": [
+   {
+    "gameId": 412021128,
+    "name": "梦想家的徽记"
+   }
+  ],
+  "confirmed": 412021128
+ },
+ {
+  "id": "S_083",
+  "rarity": 1,
+  "type": 4,
+  "width": 2,
+  "height": 1,
+  "price": 135000,
+  "count": 38153,
+  "candidates": [
+   {
+    "gameId": 412011115,
+    "name": "金羽聆风"
+   }
+  ],
+  "confirmed": 412011115
+ },
+ {
+  "id": "S_084",
+  "rarity": 1,
+  "type": 4,
+  "width": 1,
+  "height": 2,
+  "price": 135000,
+  "count": 53806,
+  "candidates": [
+   {
+    "gameId": 412011308,
+    "name": "胡子先生"
+   }
+  ],
+  "confirmed": 412011308
+ },
+ {
+  "id": "S_085",
+  "rarity": 1,
+  "type": 4,
+  "width": 1,
+  "height": 1,
+  "price": 135000,
+  "count": 50104,
+  "candidates": [
+   {
+    "gameId": 412011122,
+    "name": "赤焰宁光"
+   }
+  ],
+  "confirmed": 412011122
+ },
+ {
+  "id": "S_086",
+  "rarity": 1,
+  "type": 5,
+  "width": 2,
+  "height": 2,
+  "price": 125000,
+  "count": 50928,
+  "candidates": [
+   {
+    "name": "黄金高能护甲",
+    "gameId": 4222001
+   },
+   {
+    "name": "庇护防弹衣",
+    "gameId": 4222009
+   }
+  ],
+  "confirmed": null
+ },
+ {
+  "id": "S_087",
+  "rarity": 1,
+  "type": 5,
+  "width": 2,
+  "height": 2,
+  "price": 125000,
+  "count": 40602,
+  "candidates": [
+   {
+    "name": "黄金高能护甲",
+    "gameId": 4222001
+   },
+   {
+    "name": "庇护防弹衣",
+    "gameId": 4222009
+   }
+  ],
+  "confirmed": null
+ },
+ {
+  "id": "S_088",
+  "rarity": 1,
+  "type": 5,
+  "width": 3,
+  "height": 3,
+  "price": 120000,
+  "count": 58648,
+  "candidates": [
+   {
+    "gameId": 4223021,
+    "name": "纯色破旧背包"
+   }
+  ],
+  "confirmed": 4223021
+ },
+ {
+  "id": "S_089",
+  "rarity": 1,
+  "type": 5,
+  "width": 2,
+  "height": 1,
+  "price": 120000,
+  "count": 20142,
+  "candidates": [
+   {
+    "gameId": 412011120,
+    "name": "雪映丹宸"
+   }
+  ],
+  "confirmed": 412011120
+ },
+ {
+  "id": "S_090",
+  "rarity": 1,
+  "type": 5,
+  "width": 1,
+  "height": 1,
+  "price": 120000,
+  "count": 67621,
+  "candidates": [
+   {
+    "gameId": 412021304,
+    "name": "慵懒定理"
+   }
+  ],
+  "confirmed": 412021304
+ },
+ {
+  "id": "S_091",
+  "rarity": 1,
+  "type": 1,
+  "width": 1,
+  "height": 1,
+  "price": 120000,
+  "count": 45115,
+  "candidates": [
+   {
+    "gameId": 4150002,
+    "name": "清神益气囊"
+   }
+  ],
+  "confirmed": 4150002
+ },
+ {
+  "id": "S_092",
+  "rarity": 1,
+  "type": 4,
+  "width": 2,
+  "height": 2,
+  "price": 110000,
+  "count": 32837,
+  "candidates": [
+   {
+    "gameId": 412011319,
+    "name": "银月之饰"
+   }
+  ],
+  "confirmed": 412011319
+ },
+ {
+  "id": "S_093",
+  "rarity": 1,
+  "type": 4,
+  "width": 2,
+  "height": 1,
+  "price": 110000,
+  "count": 60631,
+  "candidates": [
+   {
+    "gameId": 412021312,
+    "name": "午后三点"
+   }
+  ],
+  "confirmed": 412021312
+ },
+ {
+  "id": "S_094",
+  "rarity": 1,
+  "type": 4,
+  "width": 1,
+  "height": 1,
+  "price": 110000,
+  "count": 65965,
+  "candidates": [
+   {
+    "gameId": 412021113,
+    "name": "潮生玦佩​"
+   }
+  ],
+  "confirmed": 412021113
+ },
+ {
+  "id": "S_095",
+  "rarity": 1,
+  "type": 5,
+  "width": 2,
+  "height": 1,
+  "price": 105000,
+  "count": 36190,
+  "candidates": [
+   {
+    "gameId": 412021101,
+    "name": "糯团栖羽"
+   }
+  ],
+  "confirmed": 412021101
+ },
+ {
+  "id": "S_096",
+  "rarity": 1,
+  "type": 5,
+  "width": 1,
+  "height": 2,
+  "price": 105000,
+  "count": 79685,
+  "candidates": [
+   {
+    "gameId": 412011309,
+    "name": "优雅惯性"
+   }
+  ],
+  "confirmed": 412011309
+ },
+ {
+  "id": "S_097",
+  "rarity": 1,
+  "type": 5,
+  "width": 1,
+  "height": 1,
+  "price": 105000,
+  "count": 82078,
+  "candidates": [
+   {
+    "gameId": 412021120,
+    "name": "云栖瑞霭"
+   }
+  ],
+  "confirmed": 412021120
+ },
+ {
+  "id": "S_098",
+  "rarity": 1,
+  "type": 1,
+  "width": 2,
+  "height": 1,
+  "price": 95000,
+  "count": 28390,
+  "candidates": [
+   {
+    "name": "乐园开业留影",
+    "gameId": 4200202
+   },
+   {
+    "name": "城堡幻想之心",
+    "gameId": 4200204
+   }
+  ],
+  "confirmed": 4200202
+ },
+ {
+  "id": "S_099",
+  "rarity": 1,
+  "type": 1,
+  "width": 2,
+  "height": 1,
+  "price": 95000,
+  "count": 35811,
+  "candidates": [
+   {
+    "name": "乐园开业留影",
+    "gameId": 4200202
+   },
+   {
+    "name": "城堡幻想之心",
+    "gameId": 4200204
+   }
+  ],
+  "confirmed": 4200204
+ },
+ {
+  "id": "S_100",
+  "rarity": 1,
+  "type": 0,
+  "width": 2,
+  "height": 1,
+  "price": 95000,
+  "count": 17013,
+  "candidates": [
+   {
+    "gameId": 4200201,
+    "name": "最终谢幕剧本"
+   }
+  ],
+  "confirmed": 4200201
+ },
+ {
+  "id": "S_101",
+  "rarity": 1,
+  "type": 3,
+  "width": 2,
+  "height": 3,
+  "price": 94000,
+  "count": 90837,
+  "candidates": [
+   {
+    "gameId": 4300451,
+    "name": "烈性炸药"
+   }
+  ],
+  "confirmed": 4300451
+ },
+ {
+  "id": "S_102",
+  "rarity": 1,
+  "type": 1,
+  "width": 1,
+  "height": 2,
+  "price": 90000,
+  "count": 6919,
+  "candidates": [
+   {
+    "gameId": 4150001,
+    "name": "适性符"
+   }
+  ],
+  "confirmed": 4150001
+ },
+ {
+  "id": "S_103",
+  "rarity": 1,
+  "type": 5,
+  "width": 2,
+  "height": 1,
+  "price": 85000,
+  "count": 45815,
+  "candidates": [
+   {
+    "gameId": 412011318,
+    "name": "喵呜礼帽"
+   }
+  ],
+  "confirmed": 412011318
+ },
+ {
+  "id": "S_104",
+  "rarity": 1,
+  "type": 5,
+  "width": 1,
+  "height": 2,
+  "price": 85000,
+  "count": 45224,
+  "candidates": [
+   {
+    "gameId": 412011104,
+    "name": "谛听绯花"
+   }
+  ],
+  "confirmed": 412011104
+ },
+ {
+  "id": "S_105",
+  "rarity": 1,
+  "type": 5,
+  "width": 1,
+  "height": 1,
+  "price": 85000,
+  "count": 44882,
+  "candidates": [
+   {
+    "gameId": 412011106,
+    "name": "悠然夏日"
+   }
+  ],
+  "confirmed": 412011106
+ },
+ {
+  "id": "S_106",
+  "rarity": 1,
+  "type": 1,
+  "width": 2,
+  "height": 1,
+  "price": 80000,
+  "count": 21173,
+  "candidates": [
+   {
+    "gameId": 4150010,
+    "name": "动爻缓释贴"
+   }
+  ],
+  "confirmed": 4150010
+ },
+ {
+  "id": "S_107",
+  "rarity": 1,
+  "type": 3,
+  "width": 2,
+  "height": 1,
+  "price": 80000,
+  "count": 22679,
+  "candidates": [
+   {
+    "gameId": 4300454,
+    "name": "流体轴承"
+   }
+  ],
+  "confirmed": 4300454
+ },
+ {
+  "id": "S_108",
+  "rarity": 1,
+  "type": 5,
+  "width": 2,
+  "height": 2,
+  "price": 70000,
+  "count": 30973,
+  "candidates": [
+   {
+    "gameId": 412021130,
+    "name": "聆听星愿"
+   }
+  ],
+  "confirmed": 412021130
+ },
+ {
+  "id": "S_109",
+  "rarity": 1,
+  "type": 5,
+  "width": 1,
+  "height": 2,
+  "price": 70000,
+  "count": 81493,
+  "candidates": [
+   {
+    "gameId": 412021306,
+    "name": "邦邦布帮帮"
+   }
+  ],
+  "confirmed": 412021306
+ },
+ {
+  "id": "S_110",
+  "rarity": 1,
+  "type": 5,
+  "width": 1,
+  "height": 1,
+  "price": 70000,
+  "count": 51430,
+  "candidates": [
+   {
+    "gameId": 412021124,
+    "name": "菇菇有财"
+   }
+  ],
+  "confirmed": 412021124
+ },
+ {
+  "id": "S_111",
+  "rarity": 1,
+  "type": 1,
+  "width": 1,
+  "height": 1,
+  "price": 60000,
+  "count": 37289,
+  "candidates": [
+   {
+    "gameId": 4150005,
+    "name": "辟秽散"
+   }
+  ],
+  "confirmed": 4150005
+ },
+ {
+  "id": "S_112",
+  "rarity": 1,
+  "type": 2,
+  "width": 1,
+  "height": 1,
+  "price": 55000,
+  "count": 60036,
+  "candidates": [
+   {
+    "gameId": 4334301,
+    "name": "骸影·凶魁愚者"
+   }
+  ],
+  "confirmed": 4334301
+ },
+ {
+  "id": "S_113",
+  "rarity": 1,
+  "type": 3,
+  "width": 2,
+  "height": 3,
+  "price": 50000,
+  "count": 118795,
+  "candidates": [
+   {
+    "gameId": 4300452,
+    "name": "纳米纤维"
+   }
+  ],
+  "confirmed": 4300452
+ },
+ {
+  "id": "S_114",
+  "rarity": 1,
+  "type": 2,
+  "width": 2,
+  "height": 1,
+  "price": 50000,
+  "count": 25316,
+  "candidates": [
+   {
+    "name": "骸影·蝎骸",
+    "gameId": 4334303
+   },
+   {
+    "name": "骸影·索贝克",
+    "gameId": 4334308
+   },
+   {
+    "name": "骸影·名可名",
+    "gameId": 4334311
+   }
+  ],
+  "confirmed": null
+ },
+ {
+  "id": "S_115",
+  "rarity": 1,
+  "type": 2,
+  "width": 2,
+  "height": 1,
+  "price": 50000,
+  "count": 21595,
+  "candidates": [
+   {
+    "name": "骸影·蝎骸",
+    "gameId": 4334303
+   },
+   {
+    "name": "骸影·索贝克",
+    "gameId": 4334308
+   },
+   {
+    "name": "骸影·名可名",
+    "gameId": 4334311
+   }
+  ],
+  "confirmed": null
+ },
+ {
+  "id": "S_116",
+  "rarity": 1,
+  "type": 2,
+  "width": 2,
+  "height": 1,
+  "price": 50000,
+  "count": 7497,
+  "candidates": [
+   {
+    "name": "骸影·蝎骸",
+    "gameId": 4334303
+   },
+   {
+    "name": "骸影·索贝克",
+    "gameId": 4334308
+   },
+   {
+    "name": "骸影·名可名",
+    "gameId": 4334311
+   }
+  ],
+  "confirmed": null
+ },
+ {
+  "id": "S_117",
+  "rarity": 1,
+  "type": 2,
+  "width": 1,
+  "height": 2,
+  "price": 50000,
+  "count": 24101,
+  "candidates": [
+   {
+    "name": "净蚀药剂",
+    "gameId": 4311013
+   },
+   {
+    "name": "骸影·色雷斯人",
+    "gameId": 4334304
+   },
+   {
+    "name": "骸影·赫由托",
+    "gameId": 4334309
+   }
+  ],
+  "confirmed": null
+ },
+ {
+  "id": "S_118",
+  "rarity": 1,
+  "type": 2,
+  "width": 1,
+  "height": 2,
+  "price": 50000,
+  "count": 42097,
+  "candidates": [
+   {
+    "name": "净蚀药剂",
+    "gameId": 4311013
+   },
+   {
+    "name": "骸影·色雷斯人",
+    "gameId": 4334304
+   },
+   {
+    "name": "骸影·赫由托",
+    "gameId": 4334309
+   }
+  ],
+  "confirmed": null
+ },
+ {
+  "id": "S_119",
+  "rarity": 1,
+  "type": 2,
+  "width": 1,
+  "height": 2,
+  "price": 50000,
+  "count": 45877,
+  "candidates": [
+   {
+    "name": "净蚀药剂",
+    "gameId": 4311013
+   },
+   {
+    "name": "骸影·色雷斯人",
+    "gameId": 4334304
+   },
+   {
+    "name": "骸影·赫由托",
+    "gameId": 4334309
+   }
+  ],
+  "confirmed": null
+ },
+ {
+  "id": "S_120",
+  "rarity": 1,
+  "type": 2,
+  "width": 1,
+  "height": 1,
+  "price": 45000,
+  "count": 34119,
+  "candidates": [
+   {
+    "gameId": 4311003,
+    "name": "焕生药剂"
+   }
+  ],
+  "confirmed": 4311003
+ },
+ {
+  "id": "A_000",
+  "rarity": 2,
+  "type": 1,
+  "width": 2,
+  "height": 2,
+  "price": 600000,
+  "count": 36203,
+  "candidates": [
+   {
+    "gameId": 4360040,
+    "name": "神秘海螺"
+   }
+  ],
+  "confirmed": 4360040
+ },
+ {
+  "id": "A_001",
+  "rarity": 2,
+  "type": 3,
+  "width": 2,
+  "height": 1,
+  "price": 480000,
+  "count": 105768,
+  "candidates": [
+   {
+    "gameId": 4151050,
+    "name": "[良品]菁纯以太结晶"
+   }
+  ],
+  "confirmed": 4151050
+ },
+ {
+  "id": "A_002",
+  "rarity": 2,
+  "type": 1,
+  "width": 2,
+  "height": 2,
+  "price": 470000,
+  "count": 26952,
+  "candidates": [
+   {
+    "gameId": 4360004,
+    "name": "电路核心"
+   }
+  ],
+  "confirmed": 4360004
+ },
+ {
+  "id": "A_003",
+  "rarity": 2,
+  "type": 1,
+  "width": 2,
+  "height": 2,
+  "price": 450000,
+  "count": 34836,
+  "candidates": [
+   {
+    "gameId": 4151029,
+    "name": "莲台"
+   }
+  ],
+  "confirmed": 4151029
+ },
+ {
+  "id": "A_004",
+  "rarity": 2,
+  "type": 3,
+  "width": 1,
+  "height": 2,
+  "price": 420000,
+  "count": 128615,
+  "candidates": [
+   {
+    "gameId": 4151012,
+    "name": "[珍品]辉瓷粗矿"
+   }
+  ],
+  "confirmed": 4151012
+ },
+ {
+  "id": "A_005",
+  "rarity": 2,
+  "type": 1,
+  "width": 1,
+  "height": 2,
+  "price": 410000,
+  "count": 156220,
+  "candidates": [
+   {
+    "gameId": 4360039,
+    "name": "骸影卡牌·提尔锋"
+   }
+  ],
+  "confirmed": 4360039
+ },
+ {
+  "id": "A_006",
+  "rarity": 2,
+  "type": 3,
+  "width": 2,
+  "height": 1,
+  "price": 380000,
+  "count": 69148,
+  "candidates": [
+   {
+    "gameId": 4151045,
+    "name": "沉香"
+   }
+  ],
+  "confirmed": 4151045
+ },
+ {
+  "id": "A_007",
+  "rarity": 2,
+  "type": 1,
+  "width": 1,
+  "height": 2,
+  "price": 340000,
+  "count": 80601,
+  "candidates": [
+   {
+    "gameId": 4360001,
+    "name": "赭石结晶"
+   }
+  ],
+  "confirmed": 4360001
+ },
+ {
+  "id": "A_008",
+  "rarity": 2,
+  "type": 3,
+  "width": 1,
+  "height": 2,
+  "price": 340000,
+  "count": 11107,
+  "candidates": [
+   {
+    "gameId": 4360046,
+    "name": "赭石碎片"
+   }
+  ],
+  "confirmed": 4360046
+ },
+ {
+  "id": "A_009",
+  "rarity": 2,
+  "type": 3,
+  "width": 1,
+  "height": 1,
+  "price": 320000,
+  "count": 244724,
+  "candidates": [
+   {
+    "gameId": 4151039,
+    "name": "紫金土"
+   }
+  ],
+  "confirmed": 4151039
+ },
+ {
+  "id": "A_010",
+  "rarity": 2,
+  "type": 2,
+  "width": 2,
+  "height": 3,
+  "price": 300000,
+  "count": 72276,
+  "candidates": [
+   {
+    "gameId": 4333513,
+    "name": "特化异体刃·格挡"
+   }
+  ],
+  "confirmed": 4333513
+ },
+ {
+  "id": "A_011",
+  "rarity": 2,
+  "type": 3,
+  "width": 2,
+  "height": 2,
+  "price": 300000,
+  "count": 19440,
+  "candidates": [
+   {
+    "gameId": 4151047,
+    "name": "晶粒"
+   }
+  ],
+  "confirmed": 4151047
+ },
+ {
+  "id": "A_012",
+  "rarity": 2,
+  "type": 2,
+  "width": 2,
+  "height": 2,
+  "price": 300000,
+  "count": 8977,
+  "candidates": [
+   {
+    "gameId": 4333523,
+    "name": "特化异体刃·强斩"
+   }
+  ],
+  "confirmed": 4333523
+ },
+ {
+  "id": "A_013",
+  "rarity": 2,
+  "type": 2,
+  "width": 1,
+  "height": 2,
+  "price": 300000,
+  "count": 34508,
+  "candidates": [
+   {
+    "gameId": 4333533,
+    "name": "特化异体刃·突进"
+   }
+  ],
+  "confirmed": 4333533
+ },
+ {
+  "id": "A_014",
+  "rarity": 2,
+  "type": 3,
+  "width": 2,
+  "height": 2,
+  "price": 260000,
+  "count": 16743,
+  "candidates": [
+   {
+    "gameId": 4151019,
+    "name": "白玉"
+   }
+  ],
+  "confirmed": 4151019
+ },
+ {
+  "id": "A_015",
+  "rarity": 2,
+  "type": 3,
+  "width": 2,
+  "height": 1,
+  "price": 240000,
+  "count": 10264,
+  "candidates": [
+   {
+    "gameId": 4151040,
+    "name": "[珍品]铸铁"
+   }
+  ],
+  "confirmed": 4151040
+ },
+ {
+  "id": "A_016",
+  "rarity": 2,
+  "type": 2,
+  "width": 2,
+  "height": 1,
+  "price": 230000,
+  "count": 41571,
+  "candidates": [
+   {
+    "gameId": 4331503,
+    "name": "特化抗蚀器"
+   }
+  ],
+  "confirmed": 4331503
+ },
+ {
+  "id": "A_017",
+  "rarity": 2,
+  "type": 3,
+  "width": 1,
+  "height": 2,
+  "price": 220000,
+  "count": 24619,
+  "candidates": [
+   {
+    "gameId": 4151023,
+    "name": "水晶"
+   }
+  ],
+  "confirmed": 4151023
+ },
+ {
+  "id": "A_018",
+  "rarity": 2,
+  "type": 3,
+  "width": 2,
+  "height": 2,
+  "price": 180000,
+  "count": 24676,
+  "candidates": [
+   {
+    "gameId": 4151003,
+    "name": "钴磁"
+   }
+  ],
+  "confirmed": 4151003
+ },
+ {
+  "id": "A_019",
+  "rarity": 2,
+  "type": 3,
+  "width": 1,
+  "height": 2,
+  "price": 180000,
+  "count": 24045,
+  "candidates": [
+   {
+    "gameId": 4151031,
+    "name": "青铜"
+   }
+  ],
+  "confirmed": 4151031
+ },
+ {
+  "id": "A_020",
+  "rarity": 2,
+  "type": 3,
+  "width": 2,
+  "height": 3,
+  "price": 172000,
+  "count": 79083,
+  "candidates": [
+   {
+    "gameId": 4301322,
+    "name": "联结燃料"
+   }
+  ],
+  "confirmed": 4301322
+ },
+ {
+  "id": "A_021",
+  "rarity": 2,
+  "type": 3,
+  "width": 2,
+  "height": 2,
+  "price": 158000,
+  "count": 8120,
+  "candidates": [
+   {
+    "gameId": 4300426,
+    "name": "多层电路板"
+   }
+  ],
+  "confirmed": 4300426
+ },
+ {
+  "id": "A_022",
+  "rarity": 2,
+  "type": 2,
+  "width": 2,
+  "height": 3,
+  "price": 156000,
+  "count": 23729,
+  "candidates": [
+   {
+    "name": "特化武备·强攻-Lv.30",
+    "gameId": 4325301
+   },
+   {
+    "name": "特化武备·锋御-Lv.30",
+    "gameId": 4325307
+   }
+  ],
+  "confirmed": null
+ },
+ {
+  "id": "A_023",
+  "rarity": 2,
+  "type": 2,
+  "width": 2,
+  "height": 3,
+  "price": 156000,
+  "count": 75305,
+  "candidates": [
+   {
+    "name": "特化武备·强攻-Lv.30",
+    "gameId": 4325301
+   },
+   {
+    "name": "特化武备·锋御-Lv.30",
+    "gameId": 4325307
+   }
+  ],
+  "confirmed": null
+ },
+ {
+  "id": "A_024",
+  "rarity": 2,
+  "type": 2,
+  "width": 2,
+  "height": 2,
+  "price": 156000,
+  "count": 15939,
+  "candidates": [
+   {
+    "name": "特化武备·支援-Lv.30",
+    "gameId": 4325304
+   },
+   {
+    "name": "特化武备·命破-Lv.30",
+    "gameId": 4325305
+   }
+  ],
+  "confirmed": null
+ },
+ {
+  "id": "A_025",
+  "rarity": 2,
+  "type": 2,
+  "width": 2,
+  "height": 2,
+  "price": 156000,
+  "count": 30093,
+  "candidates": [
+   {
+    "name": "特化武备·支援-Lv.30",
+    "gameId": 4325304
+   },
+   {
+    "name": "特化武备·命破-Lv.30",
+    "gameId": 4325305
+   }
+  ],
+  "confirmed": null
+ },
+ {
+  "id": "A_026",
+  "rarity": 2,
+  "type": 2,
+  "width": 2,
+  "height": 1,
+  "price": 156000,
+  "count": 33234,
+  "candidates": [
+   {
+    "gameId": 4325302,
+    "name": "特化武备·击破-Lv.30"
+   }
+  ],
+  "confirmed": 4325302
+ },
+ {
+  "id": "A_027",
+  "rarity": 2,
+  "type": 2,
+  "width": 1,
+  "height": 2,
+  "price": 156000,
+  "count": 34599,
+  "candidates": [
+   {
+    "gameId": 4325306,
+    "name": "特化武备·防护-Lv.30"
+   }
+  ],
+  "confirmed": 4325306
+ },
+ {
+  "id": "A_028",
+  "rarity": 2,
+  "type": 2,
+  "width": 1,
+  "height": 1,
+  "price": 156000,
+  "count": 82558,
+  "candidates": [
+   {
+    "gameId": 4325303,
+    "name": "特化武备·异常-Lv.30"
+   }
+  ],
+  "confirmed": 4325303
+ },
+ {
+  "id": "A_029",
+  "rarity": 2,
+  "type": 3,
+  "width": 2,
+  "height": 1,
+  "price": 140000,
+  "count": 8714,
+  "candidates": [
+   {
+    "gameId": 4151022,
+    "name": "[凡品]丝帛"
+   }
+  ],
+  "confirmed": 4151022
+ },
+ {
+  "id": "A_030",
+  "rarity": 2,
+  "type": 3,
+  "width": 3,
+  "height": 2,
+  "price": 138000,
+  "count": 68112,
+  "candidates": [
+   {
+    "gameId": 4301323,
+    "name": "电池阵列"
+   }
+  ],
+  "confirmed": 4301323
+ },
+ {
+  "id": "A_031",
+  "rarity": 2,
+  "type": 3,
+  "width": 1,
+  "height": 2,
+  "price": 130000,
+  "count": 16588,
+  "candidates": [
+   {
+    "gameId": 4151042,
+    "name": "[良品]精线"
+   }
+  ],
+  "confirmed": 4151042
+ },
+ {
+  "id": "A_032",
+  "rarity": 2,
+  "type": 3,
+  "width": 1,
+  "height": 2,
+  "price": 120000,
+  "count": 31195,
+  "candidates": [
+   {
+    "gameId": 4151027,
+    "name": "生漆"
+   }
+  ],
+  "confirmed": 4151027
+ },
+ {
+  "id": "A_033",
+  "rarity": 2,
+  "type": 3,
+  "width": 2,
+  "height": 1,
+  "price": 115000,
+  "count": 25616,
+  "candidates": [
+   {
+    "gameId": 4300425,
+    "name": "高频发射器"
+   }
+  ],
+  "confirmed": 4300425
+ },
+ {
+  "id": "A_034",
+  "rarity": 2,
+  "type": 3,
+  "width": 2,
+  "height": 2,
+  "price": 110000,
+  "count": 13214,
+  "candidates": [
+   {
+    "gameId": 4151035,
+    "name": "煤精"
+   }
+  ],
+  "confirmed": 4151035
+ },
+ {
+  "id": "A_035",
+  "rarity": 2,
+  "type": 3,
+  "width": 1,
+  "height": 1,
+  "price": 100000,
+  "count": 54522,
+  "candidates": [
+   {
+    "gameId": 4151007,
+    "name": "珍珠粉"
+   }
+  ],
+  "confirmed": 4151007
+ },
+ {
+  "id": "A_036",
+  "rarity": 2,
+  "type": 3,
+  "width": 2,
+  "height": 2,
+  "price": 98000,
+  "count": 4995,
+  "candidates": [
+   {
+    "gameId": 4360038,
+    "name": "猎犬獠牙"
+   }
+  ],
+  "confirmed": 4360038
+ },
+ {
+  "id": "A_037",
+  "rarity": 2,
+  "type": 3,
+  "width": 3,
+  "height": 2,
+  "price": 85000,
+  "count": 64671,
+  "candidates": [
+   {
+    "gameId": 4151021,
+    "name": "皮革"
+   }
+  ],
+  "confirmed": 4151021
+ },
+ {
+  "id": "A_038",
+  "rarity": 2,
+  "type": 3,
+  "width": 2,
+  "height": 1,
+  "price": 82000,
+  "count": 11695,
+  "candidates": [
+   {
+    "gameId": 4300423,
+    "name": "传感器组件"
+   }
+  ],
+  "confirmed": 4300423
+ },
+ {
+  "id": "A_039",
+  "rarity": 2,
+  "type": 3,
+  "width": 2,
+  "height": 1,
+  "price": 80000,
+  "count": 17936,
+  "candidates": [
+   {
+    "gameId": 4151008,
+    "name": "[凡品]温和以太结晶"
+   }
+  ],
+  "confirmed": 4151008
+ },
+ {
+  "id": "A_040",
+  "rarity": 2,
+  "type": 3,
+  "width": 1,
+  "height": 1,
+  "price": 75000,
+  "count": 15516,
+  "candidates": [
+   {
+    "gameId": 4151005,
+    "name": "稀土"
+   }
+  ],
+  "confirmed": 4151005
+ },
+ {
+  "id": "A_041",
+  "rarity": 2,
+  "type": 3,
+  "width": 1,
+  "height": 2,
+  "price": 70000,
+  "count": 20183,
+  "candidates": [
+   {
+    "gameId": 4151041,
+    "name": "墨石"
+   }
+  ],
+  "confirmed": 4151041
+ },
+ {
+  "id": "A_042",
+  "rarity": 2,
+  "type": 3,
+  "width": 1,
+  "height": 2,
+  "price": 65000,
+  "count": 19998,
+  "candidates": [
+   {
+    "gameId": 4300421,
+    "name": "高能炸药"
+   }
+  ],
+  "confirmed": 4300421
+ },
+ {
+  "id": "A_043",
+  "rarity": 2,
+  "type": 3,
+  "width": 2,
+  "height": 2,
+  "price": 60000,
+  "count": 5115,
+  "candidates": [
+   {
+    "gameId": 4151017,
+    "name": "桐油"
+   }
+  ],
+  "confirmed": 4151017
+ },
+ {
+  "id": "A_044",
+  "rarity": 2,
+  "type": 3,
+  "width": 1,
+  "height": 1,
+  "price": 59000,
+  "count": 36346,
+  "candidates": [
+   {
+    "gameId": 4301321,
+    "name": "活性结晶"
+   }
+  ],
+  "confirmed": 4301321
+ },
+ {
+  "id": "A_045",
+  "rarity": 2,
+  "type": 3,
+  "width": 2,
+  "height": 3,
+  "price": 55000,
+  "count": 106096,
+  "candidates": [
+   {
+    "gameId": 4151025,
+    "name": "枣木"
+   }
+  ],
+  "confirmed": 4151025
+ },
+ {
+  "id": "A_046",
+  "rarity": 2,
+  "type": 3,
+  "width": 2,
+  "height": 2,
+  "price": 52000,
+  "count": 5158,
+  "candidates": [
+   {
+    "gameId": 4300424,
+    "name": "高速轴承"
+   }
+  ],
+  "confirmed": 4300424
+ },
+ {
+  "id": "A_047",
+  "rarity": 2,
+  "type": 3,
+  "width": 3,
+  "height": 3,
+  "price": 48000,
+  "count": 71710,
+  "candidates": [
+   {
+    "gameId": 4151013,
+    "name": "玄武岩"
+   }
+  ],
+  "confirmed": 4151013
+ },
+ {
+  "id": "A_048",
+  "rarity": 2,
+  "type": 3,
+  "width": 1,
+  "height": 1,
+  "price": 45000,
+  "count": 30460,
+  "candidates": [
+   {
+    "gameId": 4151053,
+    "name": "煅石膏"
+   }
+  ],
+  "confirmed": 4151053
+ },
+ {
+  "id": "A_049",
+  "rarity": 2,
+  "type": 4,
+  "width": 2,
+  "height": 2,
+  "price": 44500,
+  "count": 33858,
+  "candidates": [
+   {
+    "gameId": 412021129,
+    "name": "天使之音"
+   }
+  ],
+  "confirmed": 412021129
+ },
+ {
+  "id": "A_050",
+  "rarity": 2,
+  "type": 4,
+  "width": 1,
+  "height": 1,
+  "price": 44500,
+  "count": 67792,
+  "candidates": [
+   {
+    "gameId": 412021126,
+    "name": "金石鸿运"
+   }
+  ],
+  "confirmed": 412021126
+ },
+ {
+  "id": "A_051",
+  "rarity": 2,
+  "type": 3,
+  "width": 1,
+  "height": 2,
+  "price": 40000,
+  "count": 18727,
+  "candidates": [
+   {
+    "gameId": 4151015,
+    "name": "乙醇"
+   }
+  ],
+  "confirmed": 4151015
+ },
+ {
+  "id": "A_052",
+  "rarity": 2,
+  "type": 4,
+  "width": 2,
+  "height": 1,
+  "price": 39000,
+  "count": 72854,
+  "candidates": [
+   {
+    "gameId": 412011312,
+    "name": "午后三点"
+   }
+  ],
+  "confirmed": 412011312
+ },
+ {
+  "id": "A_053",
+  "rarity": 2,
+  "type": 4,
+  "width": 1,
+  "height": 2,
+  "price": 39000,
+  "count": 116873,
+  "candidates": [
+   {
+    "gameId": 412021122,
+    "name": "赤焰宁光"
+   }
+  ],
+  "confirmed": 412021122
+ },
+ {
+  "id": "A_054",
+  "rarity": 2,
+  "type": 4,
+  "width": 1,
+  "height": 1,
+  "price": 39000,
+  "count": 82974,
+  "candidates": [
+   {
+    "gameId": 412021117,
+    "name": "玄冥镇魂符珮"
+   }
+  ],
+  "confirmed": 412021117
+ },
+ {
+  "id": "A_055",
+  "rarity": 2,
+  "type": 1,
+  "width": 1,
+  "height": 2,
+  "price": 36000,
+  "count": 71569,
+  "candidates": [
+   {
+    "gameId": 4200001,
+    "name": "游乐币"
+   }
+  ],
+  "confirmed": 4200001
+ },
+ {
+  "id": "A_056",
+  "rarity": 2,
+  "type": 3,
+  "width": 1,
+  "height": 1,
+  "price": 36000,
+  "count": 38481,
+  "candidates": [
+   {
+    "gameId": 4151030,
+    "name": "[凡品]媒染剂"
+   }
+  ],
+  "confirmed": 4151030
+ },
+ {
+  "id": "A_057",
+  "rarity": 2,
+  "type": 0,
+  "width": 2,
+  "height": 1,
+  "price": 34000,
+  "count": 45653,
+  "candidates": [
+   {
+    "gameId": 4201001,
+    "name": "旧式对讲机"
+   }
+  ],
+  "confirmed": 4201001
+ },
+ {
+  "id": "A_058",
+  "rarity": 2,
+  "type": 5,
+  "width": 3,
+  "height": 2,
+  "price": 33500,
+  "count": 48553,
+  "candidates": [
+   {
+    "gameId": 4222004,
+    "name": "游客护甲A"
+   }
+  ],
+  "confirmed": 4222004
+ },
+ {
+  "id": "A_059",
+  "rarity": 2,
+  "type": 5,
+  "width": 2,
+  "height": 1,
+  "price": 33500,
+  "count": 125827,
+  "candidates": [
+   {
+    "gameId": 412021313,
+    "name": "查啪喵"
+   }
+  ],
+  "confirmed": 412021313
+ },
+ {
+  "id": "A_060",
+  "rarity": 2,
+  "type": 5,
+  "width": 1,
+  "height": 1,
+  "price": 33500,
+  "count": 83821,
+  "candidates": [
+   {
+    "gameId": 412021324,
+    "name": "马马莉亚"
+   }
+  ],
+  "confirmed": 412021324
+ },
+ {
+  "id": "A_061",
+  "rarity": 2,
+  "type": 4,
+  "width": 2,
+  "height": 1,
+  "price": 33000,
+  "count": 49549,
+  "candidates": [
+   {
+    "gameId": 412011117,
+    "name": "阳辉镇煞符珮"
+   }
+  ],
+  "confirmed": 412011117
+ },
+ {
+  "id": "A_062",
+  "rarity": 2,
+  "type": 4,
+  "width": 1,
+  "height": 2,
+  "price": 33000,
+  "count": 67159,
+  "candidates": [
+   {
+    "gameId": 412021114,
+    "name": "双鲤鎏誓​​"
+   }
+  ],
+  "confirmed": 412021114
+ },
+ {
+  "id": "A_063",
+  "rarity": 2,
+  "type": 4,
+  "width": 1,
+  "height": 1,
+  "price": 33000,
+  "count": 78511,
+  "candidates": [
+   {
+    "gameId": 412011114,
+    "name": "鹤印山河​"
+   }
+  ],
+  "confirmed": 412011114
+ },
+ {
+  "id": "A_064",
+  "rarity": 2,
+  "type": 2,
+  "width": 2,
+  "height": 2,
+  "price": 32000,
+  "count": 28434,
+  "candidates": [
+   {
+    "gameId": 4334305,
+    "name": "骸影·畸变骸蚁"
+   }
+  ],
+  "confirmed": 4334305
+ },
+ {
+  "id": "A_065",
+  "rarity": 2,
+  "type": 3,
+  "width": 2,
+  "height": 1,
+  "price": 32000,
+  "count": 25812,
+  "candidates": [
+   {
+    "gameId": 4300422,
+    "name": "高碳纤维"
+   }
+  ],
+  "confirmed": 4300422
+ },
+ {
+  "id": "A_066",
+  "rarity": 2,
+  "type": 2,
+  "width": 1,
+  "height": 2,
+  "price": 32000,
+  "count": 53104,
+  "candidates": [
+   {
+    "name": "祛蚀药剂",
+    "gameId": 4311012
+   },
+   {
+    "name": "骸影·黄金邦布",
+    "gameId": 4334206
+   },
+   {
+    "name": "骸影·猎血清道夫",
+    "gameId": 4334207
+   }
+  ],
+  "confirmed": null
+ },
+ {
+  "id": "A_067",
+  "rarity": 2,
+  "type": 2,
+  "width": 1,
+  "height": 2,
+  "price": 32000,
+  "count": 31482,
+  "candidates": [
+   {
+    "name": "祛蚀药剂",
+    "gameId": 4311012
+   },
+   {
+    "name": "骸影·黄金邦布",
+    "gameId": 4334206
+   },
+   {
+    "name": "骸影·猎血清道夫",
+    "gameId": 4334207
+   }
+  ],
+  "confirmed": null
+ },
+ {
+  "id": "A_068",
+  "rarity": 2,
+  "type": 2,
+  "width": 1,
+  "height": 2,
+  "price": 32000,
+  "count": 17336,
+  "candidates": [
+   {
+    "name": "祛蚀药剂",
+    "gameId": 4311012
+   },
+   {
+    "name": "骸影·黄金邦布",
+    "gameId": 4334206
+   },
+   {
+    "name": "骸影·猎血清道夫",
+    "gameId": 4334207
+   }
+  ],
+  "confirmed": null
+ },
+ {
+  "id": "A_069",
+  "rarity": 2,
+  "type": 2,
+  "width": 1,
+  "height": 1,
+  "price": 32000,
+  "count": 116995,
+  "candidates": [
+   {
+    "name": "复原药剂",
+    "gameId": 4311002
+   },
+   {
+    "name": "骸影·蛮横力士",
+    "gameId": 4334208
+   }
+  ],
+  "confirmed": null
+ },
+ {
+  "id": "A_070",
+  "rarity": 2,
+  "type": 2,
+  "width": 1,
+  "height": 1,
+  "price": 32000,
+  "count": 118928,
+  "candidates": [
+   {
+    "name": "复原药剂",
+    "gameId": 4311002
+   },
+   {
+    "name": "骸影·蛮横力士",
+    "gameId": 4334208
+   }
+  ],
+  "confirmed": null
+ },
+ {
+  "id": "A_071",
+  "rarity": 2,
+  "type": 5,
+  "width": 3,
+  "height": 3,
+  "price": 29000,
+  "count": 100726,
+  "candidates": [
+   {
+    "gameId": 4223023,
+    "name": "杂色破旧背包"
+   }
+  ],
+  "confirmed": 4223023
+ },
+ {
+  "id": "A_072",
+  "rarity": 2,
+  "type": 5,
+  "width": 2,
+  "height": 2,
+  "price": 29000,
+  "count": 72863,
+  "candidates": [
+   {
+    "gameId": 4222010,
+    "name": "共振防弹衣"
+   }
+  ],
+  "confirmed": 4222010
+ },
+ {
+  "id": "A_073",
+  "rarity": 2,
+  "type": 5,
+  "width": 1,
+  "height": 2,
+  "price": 29000,
+  "count": 115776,
+  "candidates": [
+   {
+    "gameId": 412011346,
+    "name": "放马过来"
+   }
+  ],
+  "confirmed": 412011346
+ },
+ {
+  "id": "A_074",
+  "rarity": 2,
+  "type": 5,
+  "width": 1,
+  "height": 1,
+  "price": 29000,
+  "count": 82736,
+  "candidates": [
+   {
+    "gameId": 412021106,
+    "name": "碧波漫舞​"
+   }
+  ],
+  "confirmed": 412021106
+ },
+ {
+  "id": "A_075",
+  "rarity": 2,
+  "type": 3,
+  "width": 2,
+  "height": 2,
+  "price": 28000,
+  "count": 5796,
+  "candidates": [
+   {
+    "gameId": 4151006,
+    "name": "[凡品]生铁"
+   }
+  ],
+  "confirmed": 4151006
+ },
+ {
+  "id": "A_076",
+  "rarity": 2,
+  "type": 0,
+  "width": 2,
+  "height": 1,
+  "price": 28000,
+  "count": 73034,
+  "candidates": [
+   {
+    "gameId": 4200302,
+    "name": "导游广播稿"
+   }
+  ],
+  "confirmed": 4200302
+ },
+ {
+  "id": "A_077",
+  "rarity": 2,
+  "type": 0,
+  "width": 1,
+  "height": 1,
+  "price": 28000,
+  "count": 93176,
+  "candidates": [
+   {
+    "gameId": 4200501,
+    "name": "失物招领节选"
+   }
+  ],
+  "confirmed": 4200501
+ },
+ {
+  "id": "A_078",
+  "rarity": 2,
+  "type": 4,
+  "width": 2,
+  "height": 2,
+  "price": 27500,
+  "count": 84032,
+  "candidates": [
+   {
+    "gameId": 412011123,
+    "name": "鸳鸯小锅"
+   }
+  ],
+  "confirmed": 412011123
+ },
+ {
+  "id": "A_079",
+  "rarity": 2,
+  "type": 4,
+  "width": 1,
+  "height": 1,
+  "price": 27500,
+  "count": 74906,
+  "candidates": [
+   {
+    "gameId": 412021123,
+    "name": "九格辣锅"
+   }
+  ],
+  "confirmed": 412021123
+ },
+ {
+  "id": "A_080",
+  "rarity": 2,
+  "type": 3,
+  "width": 2,
+  "height": 2,
+  "price": 27000,
+  "count": 6827,
+  "candidates": [
+   {
+    "gameId": 4200402,
+    "name": "异常能量结晶"
+   }
+  ],
+  "confirmed": 4200402
+ },
+ {
+  "id": "A_081",
+  "rarity": 2,
+  "type": 5,
+  "width": 3,
+  "height": 3,
+  "price": 25000,
+  "count": 109189,
+  "candidates": [
+   {
+    "gameId": 4222003,
+    "name": "普通护甲A"
+   }
+  ],
+  "confirmed": 4222003
+ },
+ {
+  "id": "A_082",
+  "rarity": 2,
+  "type": 5,
+  "width": 2,
+  "height": 2,
+  "price": 25000,
+  "count": 61607,
+  "candidates": [
+   {
+    "gameId": 412021111,
+    "name": "靓爆镜​"
+   }
+  ],
+  "confirmed": 412021111
+ },
+ {
+  "id": "A_083",
+  "rarity": 2,
+  "type": 5,
+  "width": 1,
+  "height": 2,
+  "price": 25000,
+  "count": 104758,
+  "candidates": [
+   {
+    "gameId": 412011119,
+    "name": "汪想天使"
+   }
+  ],
+  "confirmed": 412011119
+ },
+ {
+  "id": "A_084",
+  "rarity": 2,
+  "type": 5,
+  "width": 1,
+  "height": 1,
+  "price": 25000,
+  "count": 60391,
+  "candidates": [
+   {
+    "gameId": 412011127,
+    "name": "午德马呀"
+   }
+  ],
+  "confirmed": 412011127
+ },
+ {
+  "id": "A_085",
+  "rarity": 2,
+  "type": 3,
+  "width": 3,
+  "height": 3,
+  "price": 24000,
+  "count": 77799,
+  "candidates": [
+   {
+    "gameId": 4151009,
+    "name": "蒲草"
+   }
+  ],
+  "confirmed": 4151009
+ },
+ {
+  "id": "A_086",
+  "rarity": 2,
+  "type": 0,
+  "width": 2,
+  "height": 1,
+  "price": 22500,
+  "count": 37253,
+  "candidates": [
+   {
+    "gameId": 4200701,
+    "name": "星球计划母带"
+   }
+  ],
+  "confirmed": 4200701
+ },
+ {
+  "id": "A_087",
+  "rarity": 2,
+  "type": 0,
+  "width": 1,
+  "height": 1,
+  "price": 22500,
+  "count": 129623,
+  "candidates": [
+   {
+    "gameId": 4200901,
+    "name": "摄像头存储卡"
+   }
+  ],
+  "confirmed": 4200901
+ },
+ {
+  "id": "A_088",
+  "rarity": 2,
+  "type": 3,
+  "width": 2,
+  "height": 2,
+  "price": 22000,
+  "count": 18666,
+  "candidates": [
+   {
+    "gameId": 4151010,
+    "name": "[凡品]粗麻"
+   }
+  ],
+  "confirmed": 4151010
+ },
+ {
+  "id": "A_089",
+  "rarity": 2,
+  "type": 5,
+  "width": 3,
+  "height": 2,
+  "price": 20500,
+  "count": 111312,
+  "candidates": [
+   {
+    "gameId": 4200301,
+    "name": "泡沫王冠"
+   }
+  ],
+  "confirmed": 4200301
+ },
+ {
+  "id": "A_090",
+  "rarity": 2,
+  "type": 5,
+  "width": 2,
+  "height": 1,
+  "price": 20500,
+  "count": 111488,
+  "candidates": [
+   {
+    "gameId": 412021104,
+    "name": "青华聆露"
+   }
+  ],
+  "confirmed": 412021104
+ },
+ {
+  "id": "A_091",
+  "rarity": 2,
+  "type": 5,
+  "width": 1,
+  "height": 1,
+  "price": 20500,
+  "count": 72870,
+  "candidates": [
+   {
+    "gameId": 412021320,
+    "name": "格纹童话"
+   }
+  ],
+  "confirmed": 412021320
+ },
+ {
+  "id": "A_092",
+  "rarity": 2,
+  "type": 3,
+  "width": 2,
+  "height": 2,
+  "price": 20000,
+  "count": 22167,
+  "candidates": [
+   {
+    "name": "辉岭石晶",
+    "gameId": 4300221
+   },
+   {
+    "name": "特化线缆",
+    "gameId": 4300323
+   }
+  ],
+  "confirmed": null
+ },
+ {
+  "id": "A_093",
+  "rarity": 2,
+  "type": 3,
+  "width": 2,
+  "height": 2,
+  "price": 20000,
+  "count": 25356,
+  "candidates": [
+   {
+    "name": "辉岭石晶",
+    "gameId": 4300221
+   },
+   {
+    "name": "特化线缆",
+    "gameId": 4300323
+   }
+  ],
+  "confirmed": null
+ },
+ {
+  "id": "A_094",
+  "rarity": 2,
+  "type": 3,
+  "width": 2,
+  "height": 1,
+  "price": 20000,
+  "count": 9849,
+  "candidates": [
+   {
+    "name": "弱酸液滴",
+    "gameId": 4300223
+   },
+   {
+    "name": "特化线卷",
+    "gameId": 4300321
+   }
+  ],
+  "confirmed": null
+ },
+ {
+  "id": "A_095",
+  "rarity": 2,
+  "type": 3,
+  "width": 2,
+  "height": 1,
+  "price": 20000,
+  "count": 14808,
+  "candidates": [
+   {
+    "name": "弱酸液滴",
+    "gameId": 4300223
+   },
+   {
+    "name": "特化线卷",
+    "gameId": 4300321
+   }
+  ],
+  "confirmed": null
+ },
+ {
+  "id": "A_096",
+  "rarity": 2,
+  "type": 3,
+  "width": 1,
+  "height": 2,
+  "price": 20000,
+  "count": 43111,
+  "candidates": [
+   {
+    "name": "特化支撑件",
+    "gameId": 4300121
+   },
+   {
+    "name": "特化连接件",
+    "gameId": 4300122
+   },
+   {
+    "name": "复合线卷",
+    "gameId": 4300322
+   }
+  ],
+  "confirmed": null
+ },
+ {
+  "id": "A_097",
+  "rarity": 2,
+  "type": 3,
+  "width": 1,
+  "height": 2,
+  "price": 20000,
+  "count": 31153,
+  "candidates": [
+   {
+    "name": "特化支撑件",
+    "gameId": 4300121
+   },
+   {
+    "name": "特化连接件",
+    "gameId": 4300122
+   },
+   {
+    "name": "复合线卷",
+    "gameId": 4300322
+   }
+  ],
+  "confirmed": null
+ },
+ {
+  "id": "A_098",
+  "rarity": 2,
+  "type": 3,
+  "width": 1,
+  "height": 2,
+  "price": 20000,
+  "count": 43036,
+  "candidates": [
+   {
+    "name": "特化支撑件",
+    "gameId": 4300121
+   },
+   {
+    "name": "特化连接件",
+    "gameId": 4300122
+   },
+   {
+    "name": "复合线卷",
+    "gameId": 4300322
+   }
+  ],
+  "confirmed": null
+ },
+ {
+  "id": "A_099",
+  "rarity": 2,
+  "type": 3,
+  "width": 1,
+  "height": 1,
+  "price": 20000,
+  "count": 47970,
+  "candidates": [
+   {
+    "gameId": 4300222,
+    "name": "诡异药粉"
+   }
+  ],
+  "confirmed": 4300222
+ },
+ {
+  "id": "A_100",
+  "rarity": 2,
+  "type": 3,
+  "width": 2,
+  "height": 1,
+  "price": 18000,
+  "count": 21879,
+  "candidates": [
+   {
+    "gameId": 4151001,
+    "name": "藤纸"
+   }
+  ],
+  "confirmed": 4151001
+ },
+ {
+  "id": "B_000",
+  "rarity": 3,
+  "type": 2,
+  "width": 3,
+  "height": 2,
+  "price": 55000,
+  "count": 90978,
+  "candidates": [
+   {
+    "gameId": 4333532,
+    "name": "进阶异体刃·突进"
+   }
+  ],
+  "confirmed": 4333532
+ },
+ {
+  "id": "B_001",
+  "rarity": 3,
+  "type": 2,
+  "width": 2,
+  "height": 2,
+  "price": 55000,
+  "count": 58175,
+  "candidates": [
+   {
+    "gameId": 4333522,
+    "name": "进阶异体刃·强斩"
+   }
+  ],
+  "confirmed": 4333522
+ },
+ {
+  "id": "B_002",
+  "rarity": 3,
+  "type": 2,
+  "width": 1,
+  "height": 2,
+  "price": 55000,
+  "count": 47242,
+  "candidates": [
+   {
+    "gameId": 4333512,
+    "name": "进阶异体刃·格挡"
+   }
+  ],
+  "confirmed": 4333512
+ },
+ {
+  "id": "B_003",
+  "rarity": 3,
+  "type": 2,
+  "width": 2,
+  "height": 1,
+  "price": 27500,
+  "count": 41590,
+  "candidates": [
+   {
+    "gameId": 4331502,
+    "name": "进阶抗蚀器"
+   }
+  ],
+  "confirmed": 4331502
+ },
+ {
+  "id": "B_004",
+  "rarity": 3,
+  "type": 2,
+  "width": 3,
+  "height": 2,
+  "price": 17750,
+  "count": 60799,
+  "candidates": [
+   {
+    "gameId": 4325201,
+    "name": "进阶武备·强攻-Lv.20"
+   }
+  ],
+  "confirmed": 4325201
+ },
+ {
+  "id": "B_005",
+  "rarity": 3,
+  "type": 2,
+  "width": 2,
+  "height": 2,
+  "price": 17750,
+  "count": 26491,
+  "candidates": [
+   {
+    "gameId": 4325203,
+    "name": "进阶武备·异常-Lv.20"
+   }
+  ],
+  "confirmed": 4325203
+ },
+ {
+  "id": "B_006",
+  "rarity": 3,
+  "type": 2,
+  "width": 2,
+  "height": 1,
+  "price": 17750,
+  "count": 13210,
+  "candidates": [
+   {
+    "name": "进阶武备·命破-Lv.20",
+    "gameId": 4325205
+   },
+   {
+    "name": "进阶武备·防护-Lv.20",
+    "gameId": 4325206
+   }
+  ],
+  "confirmed": null
+ },
+ {
+  "id": "B_007",
+  "rarity": 3,
+  "type": 2,
+  "width": 2,
+  "height": 1,
+  "price": 17750,
+  "count": 41766,
+  "candidates": [
+   {
+    "name": "进阶武备·命破-Lv.20",
+    "gameId": 4325205
+   },
+   {
+    "name": "进阶武备·防护-Lv.20",
+    "gameId": 4325206
+   }
+  ],
+  "confirmed": null
+ },
+ {
+  "id": "B_008",
+  "rarity": 3,
+  "type": 2,
+  "width": 1,
+  "height": 2,
+  "price": 17750,
+  "count": 46755,
+  "candidates": [
+   {
+    "gameId": 4325207,
+    "name": "进阶武备·锋御-Lv.20"
+   }
+  ],
+  "confirmed": 4325207
+ },
+ {
+  "id": "B_009",
+  "rarity": 3,
+  "type": 2,
+  "width": 1,
+  "height": 1,
+  "price": 17750,
+  "count": 60169,
+  "candidates": [
+   {
+    "name": "进阶武备·击破-Lv.20",
+    "gameId": 4325202
+   },
+   {
+    "name": "进阶武备·支援-Lv.20",
+    "gameId": 4325204
+   }
+  ],
+  "confirmed": null
+ },
+ {
+  "id": "B_010",
+  "rarity": 3,
+  "type": 2,
+  "width": 1,
+  "height": 1,
+  "price": 17750,
+  "count": 68789,
+  "candidates": [
+   {
+    "name": "进阶武备·击破-Lv.20",
+    "gameId": 4325202
+   },
+   {
+    "name": "进阶武备·支援-Lv.20",
+    "gameId": 4325204
+   }
+  ],
+  "confirmed": null
+ },
+ {
+  "id": "B_011",
+  "rarity": 3,
+  "type": 3,
+  "width": 2,
+  "height": 2,
+  "price": 12000,
+  "count": 26621,
+  "candidates": [
+   {
+    "gameId": 4300406,
+    "name": "单面电路板"
+   }
+  ],
+  "confirmed": 4300406
+ },
+ {
+  "id": "B_012",
+  "rarity": 3,
+  "type": 3,
+  "width": 2,
+  "height": 1,
+  "price": 12000,
+  "count": 33349,
+  "candidates": [
+   {
+    "gameId": 4301312,
+    "name": "复合燃料"
+   }
+  ],
+  "confirmed": 4301312
+ },
+ {
+  "id": "B_013",
+  "rarity": 3,
+  "type": 3,
+  "width": 1,
+  "height": 2,
+  "price": 9000,
+  "count": 57160,
+  "candidates": [
+   {
+    "gameId": 4301313,
+    "name": "电池套组"
+   }
+  ],
+  "confirmed": 4301313
+ },
+ {
+  "id": "B_014",
+  "rarity": 3,
+  "type": 3,
+  "width": 2,
+  "height": 2,
+  "price": 8000,
+  "count": 20513,
+  "candidates": [
+   {
+    "gameId": 4300405,
+    "name": "低频发射器"
+   }
+  ],
+  "confirmed": 4300405
+ },
+ {
+  "id": "B_015",
+  "rarity": 3,
+  "type": 3,
+  "width": 2,
+  "height": 1,
+  "price": 5000,
+  "count": 14154,
+  "candidates": [
+   {
+    "gameId": 4300403,
+    "name": "传感器元件"
+   }
+  ],
+  "confirmed": 4300403
+ },
+ {
+  "id": "B_016",
+  "rarity": 3,
+  "type": 3,
+  "width": 2,
+  "height": 3,
+  "price": 3500,
+  "count": 53224,
+  "candidates": [
+   {
+    "gameId": 4300404,
+    "name": "滚珠轴承"
+   }
+  ],
+  "confirmed": 4300404
+ },
+ {
+  "id": "B_017",
+  "rarity": 3,
+  "type": 3,
+  "width": 2,
+  "height": 3,
+  "price": 3000,
+  "count": 48648,
+  "candidates": [
+   {
+    "gameId": 4300401,
+    "name": "稳态炸药"
+   }
+  ],
+  "confirmed": 4300401
+ },
+ {
+  "id": "B_018",
+  "rarity": 3,
+  "type": 3,
+  "width": 1,
+  "height": 1,
+  "price": 3000,
+  "count": 67882,
+  "candidates": [
+   {
+    "gameId": 4301311,
+    "name": "稳定结晶"
+   }
+  ],
+  "confirmed": 4301311
+ },
+ {
+  "id": "B_019",
+  "rarity": 3,
+  "type": 4,
+  "width": 2,
+  "height": 2,
+  "price": 2650,
+  "count": 21995,
+  "candidates": [
+   {
+    "gameId": 412011128,
+    "name": "梦想家的徽记"
+   }
+  ],
+  "confirmed": 412011128
+ },
+ {
+  "id": "B_020",
+  "rarity": 3,
+  "type": 4,
+  "width": 1,
+  "height": 2,
+  "price": 2650,
+  "count": 59558,
+  "candidates": [
+   {
+    "gameId": 412011303,
+    "name": "奥蕾莉亚之证"
+   }
+  ],
+  "confirmed": 412011303
+ },
+ {
+  "id": "B_021",
+  "rarity": 3,
+  "type": 4,
+  "width": 1,
+  "height": 1,
+  "price": 2650,
+  "count": 35497,
+  "candidates": [
+   {
+    "gameId": 412021308,
+    "name": "熊猫绅士"
+   }
+  ],
+  "confirmed": 412021308
+ },
+ {
+  "id": "B_022",
+  "rarity": 3,
+  "type": 3,
+  "width": 2,
+  "height": 2,
+  "price": 2500,
+  "count": 4993,
+  "candidates": [
+   {
+    "gameId": 4300402,
+    "name": "粗制纤维"
+   }
+  ],
+  "confirmed": 4300402
+ },
+ {
+  "id": "B_023",
+  "rarity": 3,
+  "type": 2,
+  "width": 1,
+  "height": 2,
+  "price": 2500,
+  "count": 40025,
+  "candidates": [
+   {
+    "gameId": 4311011,
+    "name": "抗蚀药剂"
+   }
+  ],
+  "confirmed": 4311011
+ },
+ {
+  "id": "B_024",
+  "rarity": 3,
+  "type": 2,
+  "width": 1,
+  "height": 1,
+  "price": 2500,
+  "count": 70325,
+  "candidates": [
+   {
+    "gameId": 4311001,
+    "name": "愈伤药剂"
+   }
+  ],
+  "confirmed": 4311001
+ },
+ {
+  "id": "B_025",
+  "rarity": 3,
+  "type": 5,
+  "width": 3,
+  "height": 3,
+  "price": 2250,
+  "count": 71743,
+  "candidates": [
+   {
+    "gameId": 4223024,
+    "name": "果蔬游乐背包"
+   }
+  ],
+  "confirmed": 4223024
+ },
+ {
+  "id": "B_026",
+  "rarity": 3,
+  "type": 5,
+  "width": 1,
+  "height": 2,
+  "price": 2250,
+  "count": 75873,
+  "candidates": [
+   {
+    "gameId": 412011116,
+    "name": "归航霜舵"
+   }
+  ],
+  "confirmed": 412011116
+ },
+ {
+  "id": "B_027",
+  "rarity": 3,
+  "type": 5,
+  "width": 1,
+  "height": 1,
+  "price": 2250,
+  "count": 37664,
+  "candidates": [
+   {
+    "gameId": 412021125,
+    "name": "遇钱眼开"
+   }
+  ],
+  "confirmed": 412021125
+ },
+ {
+  "id": "B_028",
+  "rarity": 3,
+  "type": 4,
+  "width": 2,
+  "height": 2,
+  "price": 2200,
+  "count": 22266,
+  "candidates": [
+   {
+    "gameId": 412021327,
+    "name": "茕茕夜灵"
+   }
+  ],
+  "confirmed": 412021327
+ },
+ {
+  "id": "B_029",
+  "rarity": 3,
+  "type": 4,
+  "width": 2,
+  "height": 1,
+  "price": 2200,
+  "count": 80405,
+  "candidates": [
+   {
+    "gameId": 412011103,
+    "name": "翠影朱​绾"
+   }
+  ],
+  "confirmed": 412011103
+ },
+ {
+  "id": "B_030",
+  "rarity": 3,
+  "type": 4,
+  "width": 1,
+  "height": 1,
+  "price": 2200,
+  "count": 59297,
+  "candidates": [
+   {
+    "gameId": 412011107,
+    "name": "翠魄漩星​"
+   }
+  ],
+  "confirmed": 412011107
+ },
+ {
+  "id": "B_031",
+  "rarity": 3,
+  "type": 0,
+  "width": 2,
+  "height": 2,
+  "price": 2050,
+  "count": 53468,
+  "candidates": [
+   {
+    "gameId": 4200903,
+    "name": "乘坐须知牌"
+   }
+  ],
+  "confirmed": 4200903
+ },
+ {
+  "id": "B_032",
+  "rarity": 3,
+  "type": 0,
+  "width": 1,
+  "height": 2,
+  "price": 2050,
+  "count": 65388,
+  "candidates": [
+   {
+    "gameId": 4200802,
+    "name": "试运行记录表"
+   }
+  ],
+  "confirmed": 4200802
+ },
+ {
+  "id": "B_033",
+  "rarity": 3,
+  "type": 5,
+  "width": 2,
+  "height": 2,
+  "price": 1950,
+  "count": 75228,
+  "candidates": [
+   {
+    "gameId": 4200702,
+    "name": "3D眼镜"
+   }
+  ],
+  "confirmed": 4200702
+ },
+ {
+  "id": "B_034",
+  "rarity": 3,
+  "type": 5,
+  "width": 2,
+  "height": 1,
+  "price": 1950,
+  "count": 70958,
+  "candidates": [
+   {
+    "gameId": 412011118,
+    "name": "墨曜绯焱​"
+   }
+  ],
+  "confirmed": 412011118
+ },
+ {
+  "id": "B_035",
+  "rarity": 3,
+  "type": 5,
+  "width": 1,
+  "height": 1,
+  "price": 1950,
+  "count": 22375,
+  "candidates": [
+   {
+    "gameId": 412011112,
+    "name": "玄猫夜狩"
+   }
+  ],
+  "confirmed": 412011112
+ },
+ {
+  "id": "B_036",
+  "rarity": 3,
+  "type": 3,
+  "width": 2,
+  "height": 2,
+  "price": 1800,
+  "count": 6457,
+  "candidates": [
+   {
+    "gameId": 4200403,
+    "name": "行为逻辑模块"
+   }
+  ],
+  "confirmed": 4200403
+ },
+ {
+  "id": "B_037",
+  "rarity": 3,
+  "type": 4,
+  "width": 2,
+  "height": 1,
+  "price": 1750,
+  "count": 38353,
+  "candidates": [
+   {
+    "gameId": 412021310,
+    "name": "胖达爵士"
+   }
+  ],
+  "confirmed": 412021310
+ },
+ {
+  "id": "B_038",
+  "rarity": 3,
+  "type": 4,
+  "width": 1,
+  "height": 2,
+  "price": 1750,
+  "count": 57167,
+  "candidates": [
+   {
+    "gameId": 412011181,
+    "name": "引鹤​归心"
+   }
+  ],
+  "confirmed": 412011181
+ },
+ {
+  "id": "B_039",
+  "rarity": 3,
+  "type": 4,
+  "width": 1,
+  "height": 1,
+  "price": 1750,
+  "count": 89000,
+  "candidates": [
+   {
+    "gameId": 412021182,
+    "name": "玄朱锁翠"
+   }
+  ],
+  "confirmed": 412021182
+ },
+ {
+  "id": "B_040",
+  "rarity": 3,
+  "type": 5,
+  "width": 2,
+  "height": 2,
+  "price": 1650,
+  "count": 22468,
+  "candidates": [
+   {
+    "gameId": 4200602,
+    "name": "救生员口哨"
+   }
+  ],
+  "confirmed": 4200602
+ },
+ {
+  "id": "B_041",
+  "rarity": 3,
+  "type": 5,
+  "width": 1,
+  "height": 2,
+  "price": 1650,
+  "count": 51264,
+  "candidates": [
+   {
+    "gameId": 412011125,
+    "name": "精瞄细算"
+   }
+  ],
+  "confirmed": 412011125
+ },
+ {
+  "id": "B_042",
+  "rarity": 3,
+  "type": 5,
+  "width": 1,
+  "height": 1,
+  "price": 1650,
+  "count": 65847,
+  "candidates": [
+   {
+    "gameId": 412011111,
+    "name": "卫非靓影"
+   }
+  ],
+  "confirmed": 412011111
+ },
+ {
+  "id": "B_043",
+  "rarity": 3,
+  "type": 3,
+  "width": 2,
+  "height": 3,
+  "price": 1550,
+  "count": 99430,
+  "candidates": [
+   {
+    "gameId": 4300212,
+    "name": "祛蚀小宝"
+   }
+  ],
+  "confirmed": 4300212
+ },
+ {
+  "id": "B_044",
+  "rarity": 3,
+  "type": 0,
+  "width": 2,
+  "height": 2,
+  "price": 1550,
+  "count": 13078,
+  "candidates": [
+   {
+    "gameId": 4200303,
+    "name": "运营异常汇总"
+   }
+  ],
+  "confirmed": 4200303
+ },
+ {
+  "id": "B_045",
+  "rarity": 3,
+  "type": 3,
+  "width": 2,
+  "height": 2,
+  "price": 1550,
+  "count": 13479,
+  "candidates": [
+   {
+    "gameId": 4300312,
+    "name": "标准线缆"
+   }
+  ],
+  "confirmed": 4300312
+ },
+ {
+  "id": "B_046",
+  "rarity": 3,
+  "type": 3,
+  "width": 2,
+  "height": 1,
+  "price": 1550,
+  "count": 36898,
+  "candidates": [
+   {
+    "gameId": 4300311,
+    "name": "标准线卷"
+   }
+  ],
+  "confirmed": 4300311
+ },
+ {
+  "id": "B_047",
+  "rarity": 3,
+  "type": 0,
+  "width": 1,
+  "height": 2,
+  "price": 1550,
+  "count": 55694,
+  "candidates": [
+   {
+    "gameId": 4200502,
+    "name": "迎宾广播稿"
+   }
+  ],
+  "confirmed": 4200502
+ },
+ {
+  "id": "B_048",
+  "rarity": 3,
+  "type": 3,
+  "width": 1,
+  "height": 2,
+  "price": 1550,
+  "count": 45253,
+  "candidates": [
+   {
+    "gameId": 4300111,
+    "name": "标准支撑件"
+   }
+  ],
+  "confirmed": 4300111
+ },
+ {
+  "id": "B_049",
+  "rarity": 3,
+  "type": 3,
+  "width": 1,
+  "height": 1,
+  "price": 1550,
+  "count": 37097,
+  "candidates": [
+   {
+    "name": "标准连接件",
+    "gameId": 4300112
+   },
+   {
+    "name": "未知药粉",
+    "gameId": 4300211
+   }
+  ],
+  "confirmed": null
+ },
+ {
+  "id": "B_050",
+  "rarity": 3,
+  "type": 3,
+  "width": 1,
+  "height": 1,
+  "price": 1550,
+  "count": 57895,
+  "candidates": [
+   {
+    "name": "标准连接件",
+    "gameId": 4300112
+   },
+   {
+    "name": "未知药粉",
+    "gameId": 4300211
+   }
+  ],
+  "confirmed": null
+ },
+ {
+  "id": "B_051",
+  "rarity": 3,
+  "type": 5,
+  "width": 3,
+  "height": 3,
+  "price": 1350,
+  "count": 91604,
+  "candidates": [
+   {
+    "gameId": 4222011,
+    "name": "钢盾防弹衣"
+   }
+  ],
+  "confirmed": 4222011
+ },
+ {
+  "id": "B_052",
+  "rarity": 3,
+  "type": 5,
+  "width": 2,
+  "height": 1,
+  "price": 1350,
+  "count": 57196,
+  "candidates": [
+   {
+    "gameId": 412011124,
+    "name": "菇菇有财"
+   }
+  ],
+  "confirmed": 412011124
+ },
+ {
+  "id": "B_053",
+  "rarity": 3,
+  "type": 5,
+  "width": 1,
+  "height": 1,
+  "price": 1350,
+  "count": 58510,
+  "candidates": [
+   {
+    "gameId": 412011307,
+    "name": "远视主义"
+   }
+  ],
+  "confirmed": 412011307
+ },
+ {
+  "id": "C_000",
+  "rarity": 4,
+  "type": 2,
+  "width": 1,
+  "height": 2,
+  "price": 16800,
+  "count": 132125,
+  "candidates": [
+   {
+    "gameId": 4333511,
+    "name": "基础异体刃·格挡"
+   }
+  ],
+  "confirmed": 4333511
+ },
+ {
+  "id": "C_001",
+  "rarity": 4,
+  "type": 2,
+  "width": 2,
+  "height": 1,
+  "price": 7500,
+  "count": 54666,
+  "candidates": [
+   {
+    "name": "基础武备·通用-Lv.20",
+    "gameId": 4323102
+   },
+   {
+    "name": "基础抗蚀器",
+    "gameId": 4331501
+   }
+  ],
+  "confirmed": null
+ },
+ {
+  "id": "C_002",
+  "rarity": 4,
+  "type": 2,
+  "width": 2,
+  "height": 1,
+  "price": 7500,
+  "count": 31640,
+  "candidates": [
+   {
+    "name": "基础武备·通用-Lv.20",
+    "gameId": 4323102
+   },
+   {
+    "name": "基础抗蚀器",
+    "gameId": 4331501
+   }
+  ],
+  "confirmed": null
+ },
+ {
+  "id": "C_003",
+  "rarity": 4,
+  "type": 3,
+  "width": 2,
+  "height": 1,
+  "price": 3500,
+  "count": 44150,
+  "candidates": [
+   {
+    "gameId": 4301302,
+    "name": "单体燃料"
+   }
+  ],
+  "confirmed": 4301302
+ },
+ {
+  "id": "C_004",
+  "rarity": 4,
+  "type": 3,
+  "width": 3,
+  "height": 2,
+  "price": 2500,
+  "count": 61616,
+  "candidates": [
+   {
+    "gameId": 4301303,
+    "name": "电池单元"
+   }
+  ],
+  "confirmed": 4301303
+ },
+ {
+  "id": "C_005",
+  "rarity": 4,
+  "type": 3,
+  "width": 1,
+  "height": 1,
+  "price": 1150,
+  "count": 97002,
+  "candidates": [
+   {
+    "gameId": 4301301,
+    "name": "惰性结晶"
+   }
+  ],
+  "confirmed": 4301301
+ },
+ {
+  "id": "C_006",
+  "rarity": 4,
+  "type": 4,
+  "width": 2,
+  "height": 2,
+  "price": 700,
+  "count": 146828,
+  "candidates": [
+   {
+    "gameId": 412011131,
+    "name": "心跳节拍"
+   }
+  ],
+  "confirmed": 412011131
+ },
+ {
+  "id": "C_007",
+  "rarity": 4,
+  "type": 4,
+  "width": 2,
+  "height": 1,
+  "price": 700,
+  "count": 40075,
+  "candidates": [
+   {
+    "gameId": 412021110,
+    "name": "借日映花​"
+   }
+  ],
+  "confirmed": 412021110
+ },
+ {
+  "id": "C_008",
+  "rarity": 4,
+  "type": 4,
+  "width": 1,
+  "height": 1,
+  "price": 700,
+  "count": 98620,
+  "candidates": [
+   {
+    "gameId": 412021102,
+    "name": "丹砂衔翎"
+   }
+  ],
+  "confirmed": 412021102
+ },
+ {
+  "id": "C_009",
+  "rarity": 4,
+  "type": 4,
+  "width": 2,
+  "height": 2,
+  "price": 600,
+  "count": 117408,
+  "candidates": [
+   {
+    "gameId": 412021109,
+    "name": "青柑跃动"
+   }
+  ],
+  "confirmed": 412021109
+ },
+ {
+  "id": "C_010",
+  "rarity": 4,
+  "type": 4,
+  "width": 1,
+  "height": 2,
+  "price": 600,
+  "count": 83108,
+  "candidates": [
+   {
+    "gameId": 412011113,
+    "name": "沉浪击空"
+   }
+  ],
+  "confirmed": 412011113
+ },
+ {
+  "id": "C_011",
+  "rarity": 4,
+  "type": 4,
+  "width": 1,
+  "height": 1,
+  "price": 600,
+  "count": 76121,
+  "candidates": [
+   {
+    "gameId": 412011109,
+    "name": "柠火溯流​"
+   }
+  ],
+  "confirmed": 412011109
+ },
+ {
+  "id": "C_012",
+  "rarity": 4,
+  "type": 0,
+  "width": 3,
+  "height": 2,
+  "price": 500,
+  "count": 44626,
+  "candidates": [
+   {
+    "name": "游客导览折页",
+    "gameId": 4200503
+   },
+   {
+    "name": "删减版影片",
+    "gameId": 4200703
+   }
+  ],
+  "confirmed": null
+ },
+ {
+  "id": "C_013",
+  "rarity": 4,
+  "type": 0,
+  "width": 3,
+  "height": 2,
+  "price": 500,
+  "count": 41009,
+  "candidates": [
+   {
+    "name": "游客导览折页",
+    "gameId": 4200503
+   },
+   {
+    "name": "删减版影片",
+    "gameId": 4200703
+   }
+  ],
+  "confirmed": null
+ },
+ {
+  "id": "C_014",
+  "rarity": 4,
+  "type": 3,
+  "width": 3,
+  "height": 2,
+  "price": 500,
+  "count": 49089,
+  "candidates": [
+   {
+    "gameId": 4300101,
+    "name": "基础支撑件"
+   }
+  ],
+  "confirmed": 4300101
+ },
+ {
+  "id": "C_015",
+  "rarity": 4,
+  "type": 4,
+  "width": 2,
+  "height": 1,
+  "price": 500,
+  "count": 24446,
+  "candidates": [
+   {
+    "gameId": 412011310,
+    "name": "胖达爵士"
+   }
+  ],
+  "confirmed": 412011310
+ },
+ {
+  "id": "C_016",
+  "rarity": 4,
+  "type": 3,
+  "width": 2,
+  "height": 1,
+  "price": 500,
+  "count": 37037,
+  "candidates": [
+   {
+    "gameId": 4300301,
+    "name": "基础线卷"
+   }
+  ],
+  "confirmed": 4300301
+ },
+ {
+  "id": "C_017",
+  "rarity": 4,
+  "type": 2,
+  "width": 2,
+  "height": 1,
+  "price": 500,
+  "count": 45408,
+  "candidates": [
+   {
+    "gameId": 4311000,
+    "name": "微创药剂"
+   }
+  ],
+  "confirmed": 4311000
+ },
+ {
+  "id": "C_018",
+  "rarity": 4,
+  "type": 5,
+  "width": 1,
+  "height": 2,
+  "price": 500,
+  "count": 95563,
+  "candidates": [
+   {
+    "gameId": 412021116,
+    "name": "沧溟侨珠​"
+   }
+  ],
+  "confirmed": 412021116
+ },
+ {
+  "id": "C_019",
+  "rarity": 4,
+  "type": 4,
+  "width": 1,
+  "height": 2,
+  "price": 500,
+  "count": 79814,
+  "candidates": [
+   {
+    "gameId": 412021303,
+    "name": "奥蕾莉亚之证"
+   }
+  ],
+  "confirmed": 412021303
+ },
+ {
+  "id": "C_020",
+  "rarity": 4,
+  "type": 2,
+  "width": 1,
+  "height": 2,
+  "price": 500,
+  "count": 82905,
+  "candidates": [
+   {
+    "gameId": 4311010,
+    "name": "阻蚀药剂"
+   }
+  ],
+  "confirmed": 4311010
+ },
+ {
+  "id": "C_021",
+  "rarity": 4,
+  "type": 5,
+  "width": 1,
+  "height": 1,
+  "price": 500,
+  "count": 87461,
+  "candidates": [
+   {
+    "gameId": 412021317,
+    "name": "魔镜墨镜"
+   }
+  ],
+  "confirmed": 412021317
+ },
+ {
+  "id": "C_022",
+  "rarity": 4,
+  "type": 4,
+  "width": 1,
+  "height": 1,
+  "price": 500,
+  "count": 75246,
+  "candidates": [
+   {
+    "gameId": 412011110,
+    "name": "绿焰疾锁"
+   }
+  ],
+  "confirmed": 412011110
+ },
+ {
+  "id": "C_023",
+  "rarity": 4,
+  "type": 3,
+  "width": 1,
+  "height": 1,
+  "price": 500,
+  "count": 118924,
+  "candidates": [
+   {
+    "gameId": 4300201,
+    "name": "基础药粉"
+   }
+  ],
+  "confirmed": 4300201
+ },
+ {
+  "id": "C_024",
+  "rarity": 4,
+  "type": 5,
+  "width": 3,
+  "height": 3,
+  "price": 400,
+  "count": 75344,
+  "candidates": [
+   {
+    "gameId": 4223025,
+    "name": "多功能背包"
+   }
+  ],
+  "confirmed": 4223025
+ },
+ {
+  "id": "C_025",
+  "rarity": 4,
+  "type": 5,
+  "width": 2,
+  "height": 1,
+  "price": 400,
+  "count": 58961,
+  "candidates": [
+   {
+    "gameId": 412021112,
+    "name": "雪绒聆月"
+   }
+  ],
+  "confirmed": 412021112
+ },
+ {
+  "id": "C_026",
+  "rarity": 4,
+  "type": 3,
+  "width": 2,
+  "height": 1,
+  "price": 400,
+  "count": 21022,
+  "candidates": [
+   {
+    "gameId": 4200404,
+    "name": "异常能量碎片"
+   }
+  ],
+  "confirmed": 4200404
+ },
+ {
+  "id": "C_027",
+  "rarity": 4,
+  "type": 5,
+  "width": 1,
+  "height": 2,
+  "price": 400,
+  "count": 105925,
+  "candidates": [
+   {
+    "gameId": 412021118,
+    "name": "灼目携云"
+   }
+  ],
+  "confirmed": 412021118
+ },
+ {
+  "id": "C_028",
+  "rarity": 4,
+  "type": 5,
+  "width": 1,
+  "height": 1,
+  "price": 400,
+  "count": 104090,
+  "candidates": [
+   {
+    "gameId": 412011304,
+    "name": "慵懒定理"
+   }
+  ],
+  "confirmed": 412011304
+ },
+ {
+  "id": "C_029",
+  "rarity": 4,
+  "type": 5,
+  "width": 3,
+  "height": 3,
+  "price": 300,
+  "count": 97341,
+  "candidates": [
+   {
+    "gameId": 4200405,
+    "name": "气球残绳"
+   }
+  ],
+  "confirmed": 4200405
+ },
+ {
+  "id": "C_030",
+  "rarity": 4,
+  "type": 5,
+  "width": 2,
+  "height": 1,
+  "price": 300,
+  "count": 83956,
+  "candidates": [
+   {
+    "gameId": 412021309,
+    "name": "优雅惯性"
+   }
+  ],
+  "confirmed": 412021309
+ },
+ {
+  "id": "C_031",
+  "rarity": 4,
+  "type": 5,
+  "width": 1,
+  "height": 1,
+  "price": 300,
+  "count": 133548,
+  "candidates": [
+   {
+    "gameId": 412021105,
+    "name": "浮光巧镜"
+   }
+  ],
+  "confirmed": 412021105
+ }
+]

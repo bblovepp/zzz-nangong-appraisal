@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">南宫羽估价计算器</string>
+    <string name="browser_unavailable">手机上没有可打开来源链接的浏览器。</string>
+    <color name="header">#173D34</color>
+    <color name="icon_background">#175B49</color>
+    <color name="surface">#F4F5EF</color>
+    <style name="CalculatorTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">@color/icon_background</item>
+        <item name="android:windowBackground">@color/surface</item>
+        <item name="android:statusBarColor">@color/header</item>
+        <item name="android:navigationBarColor">@color/header</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+</resources>

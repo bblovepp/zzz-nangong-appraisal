@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>南宫羽 · 富豪场估价计算器</title>
+<style>__CSS__</style></head>
+<body><header class="mast"><div class="mast-inner"><strong>富豪场估价计算器</strong><span>南宫羽 · 120 格</span></div></header>
+<main><nav aria-label="计算器功能">
+<button class="tab" data-tab="mean">均价反推</button><button class="tab" data-tab="shapes">收藏轮廓</button><button class="tab" data-tab="items">物品查价</button><button class="tab" data-tab="results">结算记录</button>
+</nav><div id="workspace"><div class="panes">
+<section id="pane-mean" aria-label="均价反推"></section>
+<section id="pane-shapes" aria-label="收藏轮廓" hidden></section>
+<section id="pane-items" aria-label="物品查价" hidden></section>
+<section id="pane-results" aria-label="结算记录" hidden></section>
+</div><aside id="summary" aria-live="polite" aria-atomic="true" hidden></aside></div>
+<footer><details><summary>数据与估值口径</summary>
+<p><strong>富豪场样本</strong> · <a href="https://github.com/LLsetnow/ZZZ-Auction-Sim/blob/2621458e60dea962b81f56ac6e91e303cb6f4a81/data/matches_dataset.json" target="_blank" rel="noreferrer">品质件数</a> · <a href="https://github.com/yyRobin1134/auction-tycoon/blob/2bc15860076f163281c4a787ce8a6347327fcb41/auction_tycoon/item_priors.json" target="_blank" rel="noreferrer">物品频次</a> · <a href="https://github.com/Wuwang777/zzz-auction/blob/f20755279356b372bd1663f7582aac99d41b86b2/assets/strategies/calc_exact/auction-data-3.4.json" target="_blank" rel="noreferrer">3.4 图鉴标价与尺寸</a> · <a href="https://github.com/traveling-entropy/bidding-guestimate" target="_blank" rel="noreferrer">图标来源</a></p>
+<p data-quality-source></p>
+<p data-item-source></p>
+<p><strong>平均占格</strong> · <a href="https://github.com/yyRobin1134/auction-tycoon/blob/2bc15860076f163281c4a787ce8a6347327fcb41/auction_tycoon/item_priors.json" target="_blank" rel="noreferrer">92 盘汇总</a> · <a href="https://github.com/caop23/ZenlessZoneZero-Auction/blob/3427bdefddbd311568c2543366983ea97eb0ba95/data/replays/valuation-samples.json" target="_blank" rel="noreferrer">16 盘结算</a> · <a href="https://github.com/TheTenth-THU/Auction-Lab/blob/051c39dc7a15819766f663f1f523571b35c7224f/auction/valuation_samples.py" target="_blank" rel="noreferrer">4 盘结算</a> · <a href="https://www.bilibili.com/video/BV1am1kzgEss/?t=520" target="_blank" rel="noreferrer">3 盘回放</a>。按来源合并，汇总数据无法逐盘跨库去重。个人计入的结算只影响占格。</p>
+<p data-tile-source></p>
+<p>已知每件占几格时，直接乘件数。其余按件数乘以对应品质的平均占格。若已列全搭配，每种搭配取最接近估算值的可行格数，再汇总为一个数或区间。品质未知且搭配未列全或只知道货值区间时，参考全场均值。预计占格只作参考，不排除候选件数。</p>
+<p>估计概率表示一件货符合全部筛选条件时，各候选所占的比例。所有匹配款合计 100%，列表按四舍五入显示。单件期望均价把每款标价乘以其概率后相加。目录等权均价把每款各算一次。</p>
+<p>均价反推按当前筛选、件数和占格上限试算，允许同款重复。每种搭配给出一份物品示例。“共”表示已列全该类搭配，“已找到”或“示例占”表示只展示已核实的部分。占格范围列出最少和最多格数，中间格数可能有空缺。这里只核对总格数，未校验棋盘位置。</p>
+</details></footer>
+</main>
+<script type="application/json" id="auction-data">__DATA__</script>
+<script type="text/plain" id="catalog-license">__LICENSE__</script>
+<script>globalThis.AuctionData = JSON.parse(document.getElementById('auction-data').textContent);</script>
+<script>__ENGINE__</script><script>__OPENING__</script><script>__ROUND__</script><script>__MEAN_OCR__</script><script>__COMBINATIONS__</script><script>__MEANS__</script><script>__CATALOG__</script><script>__SETTLEMENTS__</script><script>__SHELL__</script>
+</body></html>
