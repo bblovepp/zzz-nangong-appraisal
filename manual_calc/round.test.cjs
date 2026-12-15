@@ -3,7 +3,8 @@ const assert = require('node:assert/strict');
 require('./engine.js');
 require('./catalog.js');
 require('./combinations.js');
-const {book, assess, partition, totals} = require('./round.js');
+const {estimate}=require('./opening.js');
+const {book, assess, partition, totals, combine} = require('./round.js');
 const options = {catalog:require('../catalog.json'),config:require('./rich-data.json')};
 const gold = {quality:'1',category:'',shape:''};
 const four = {quality:'',category:'',shape:'2x2'};
@@ -63,7 +64,7 @@ test('连续识别只记一次，件数和重复小数均价还原整数总价',
   assert.equal(assess(row,options).error,true);
 });
 
-test('按维度小计，红金可相加，收藏和金货不能相加',()=>{
+test('同维度互斥小计，跨维度由合计逻辑另算交集',()=>{
   const red={...gold,quality:'0'};
   const col={...gold,quality:'',category:'1'};
   assert.equal(partition(gold),partition(red));
@@ -98,4 +99,130 @@ test('移除后不自动读回，清空后下一局能再次接收相同线索',
   assert.equal(b.ingest(frame,true).changed,true);
   b.clear();
   assert.equal(b.groups.size,0);
+});
+
+const collection={quality:'',category:'1',shape:''};
+const jewels={quality:'',category:'4',shape:''};
+const audio={quality:'',category:'0',shape:''};
+const all={quality:'',category:'',shape:''};
+const red={...all,quality:'0'};
+const purple={...all,quality:'2'};
+const box=estimate({items:[
+  {kind:1,w:2,h:1,col:3,row:3},{kind:1,w:4,h:3,col:0,row:4},{kind:1,w:2,h:2,col:4,row:6},
+  {kind:4,w:1,h:1,col:9,row:0,rarity:0}
+]},options);
+const knownBox=estimate({items:[{kind:1,w:1,h:1,col:1,row:1,item_id:'S_003'}]},options);
+const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-5,a+' versus '+b);
+const value=(c,v)=>({...c,total:v});
+const run=(...rows)=>combine(box,rows,options);
+
+test('开局只计收藏，珠宝均价、件数和红珠宝金额都不进账',()=>{
+  const a=run({...jewels,mean:mean(jewels,314816.67),count:6},value({...jewels,quality:'0'},1850000));
+  assert.equal(a.rows.length,0);
+  assert.equal(a.amount,box.visible);
+  assert.equal(a.net,0);
+  assert.equal(combine(null,[{...jewels,count:4}],options).hasValue,false);
+  assert.equal(run(value(audio,550000)).amount,box.visible+550000);
+  assert.equal(combine(null,[value(audio,550000)],options).amount,550000);
+});
+
+test('收藏均价乘已经识别的件数替换原估价，低于预估也能下调',()=>{
+  const a=run({...collection,mean:mean(collection,'470000')});
+  assert.equal(a.rows[0].n,3);
+  close(a.amount,1410000);
+  assert.ok(a.net<0);
+  close(run(value(collection,3240000),value(audio,350000)).amount,3590000);
+  assert.equal(run({...collection,count:3,tiles:18}).net,0);
+  assert.match(run({...collection,count:5}).warning,/收藏纪念/);
+  assert.match(run({...gold,tiles:8}).warning,/至少 14 格/);
+  assert.match(combine(knownBox,[value(gold,100000)],options).warning,/原币/);
+});
+
+test('完整收藏按实际方向校验均价，能唯一反推出品质时据此扣重',()=>{
+  const clue={...collection,mean:mean(collection,'420000')};
+  const wrong=run(clue);
+  assert.equal(wrong.unpriced,1);
+  assert.match(wrong.rows[0].note,/轮廓/);
+  close(wrong.amount,box.visible);
+  const vertical=estimate({items:[
+    {kind:1,w:1,h:2,col:5,row:2},{kind:1,w:4,h:3,col:0,row:4},{kind:1,w:2,h:2,col:4,row:6}
+  ]},options);
+  // 18 + 48 + 60. Only the first two are gold.
+  const two=combine(vertical,[clue,value(gold,5000000)],options);
+  close(two.amount,5600000);
+  close(two.rows[1].delta,4340000);
+  const three=run({...collection,mean:mean(collection,'470000')},{...gold,count:10});
+  assert.match(three.rows[1].explanation,/扣收藏约 3 件 · 约 7 件/);
+  close(run({...collection,mean:mean(collection,'470000')},value(gold,5000000)).amount,5000000);
+  // Recomputing the opening alone must not retain the temporary evidence.
+  assert.match(run({...gold,count:10}).rows[0].explanation,/2.42 件/);
+});
+
+test('实际收藏占格压缩互斥线索的候选上限，同格轮廓仍能使用自己的格子',()=>{
+  const equipment={...all,category:'2'};
+  const choices=run({...equipment,mean:mean(equipment,'111500')}).rows[0].rows;
+  assert.equal(choices[0].count,3);
+  assert.ok(choices.every(row=>row.count<=102));
+  const col=run({...collection,mean:mean(collection,'470000')}).rows[0];
+  assert.equal(col.n,3);
+});
+
+test('已知金收藏的价格从金货总价中扣一次，同轮廓均价只替换该部分',()=>{
+  const exact=combine(knownBox,[value(gold,4000000)],options);
+  assert.equal(exact.base,1500000);
+  assert.equal(exact.net,2500000);
+  assert.equal(exact.amount,4000000);
+  assert.equal(combine(knownBox,[{...gold,count:1}],options).net,0);
+  const a=run({...four,count:1,total:600000});
+  close(a.amount,box.visible-box.lots[2].mean+600000);
+  close(run(value(all,7600000),value(gold,4500000),value(audio,620000)).amount,7600000);
+});
+
+test('混色收藏按价格贡献扣重，金件数按概率扣件数，混合估算不给珠宝计价',()=>{
+  const group=box.lots[2];
+  const partialGold=group.goods.filter(i=>i.rarity===1);
+  const goldPrior=partialGold.reduce((v,i)=>v+i.price*i.p,0)+box.lots[0].mean+box.lots[1].mean;
+  close(run(value(gold,5000000)).net,5000000-goldPrior);
+  const n=2+partialGold.reduce((v,i)=>v+i.p,0);
+  const pool=options.catalog.filter(i=>i.type!==1 && i.rarity===1);
+  const model=global.CatalogTabs.modelDistribution(pool,options.config);
+  const avg=pool.reduce((s,i)=>s+(i.type===4?0:i.price*model.probabilities.get(i.id)),0);
+  const a=run({...gold,count:10});
+  close(a.net,(10-n)*avg);
+  assert.match(a.rows[0].explanation,/2.42 件/);
+  assert.ok(run({...gold,tiles:31}).net>0);
+  const two=run(value(gold,5000000),value(purple,1250000));
+  close(two.net,run(value(gold,5000000)).net+run(value(purple,1250000)).net);
+});
+
+test('形状和品质只扣交集，顺序不改变合计，子集不多计',()=>{
+  const g=value(gold,5000000),f=value(four,2400000);
+  const a=run(g,f),b=run(f,g);
+  close(a.amount,b.amount);
+  assert.ok(a.amount<run(g).amount+run(f).net);
+  assert.ok(a.amount>run(g).amount);
+  const two=value({...all,shape:'a2'},2000000),vertical=value({...all,shape:'1x2'},800000);
+  close(run(two,vertical).amount,run(two).amount);
+  assert.equal(run(two,vertical).rows[1].delta,0);
+  const excess=run({...gold,tiles:75},{...purple,tiles:48});
+  assert.match(excess.warning,/120/);
+  assert.match(run({...audio,tiles:108}).warning,/120/);
+});
+
+test('多次扫描、挑选候选件数、移除和清空都从当前证据重算',()=>{
+  const b=book(),f={candidates:[mean(four,'592700')]};
+  const read=()=>combine(box,b.groups.values(),options);
+  b.ingest(f,true);
+  const first=read();
+  b.ingest(f,true);
+  close(read().amount,first.amount);
+  const row=[...b.groups.values()][0];
+  row.pick=5;
+  close(read().amount-first.amount,1185400);
+  b.remove(four);
+  close(read().amount,box.visible);
+  b.ingest(f,true);
+  assert.equal(read().rows.length,0);
+  b.clear();
+  assert.equal(combine(null,b.groups.values(),options).hasValue,false);
 });

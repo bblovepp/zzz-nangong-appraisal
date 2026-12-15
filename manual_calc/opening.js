@@ -1,14 +1,13 @@
 (function(global) {
   'use strict';
 
-  // One snapshot per board. Repeated observations of the same rectangle are
-  // never extra items, and text clue subtotals stay in their own partitions.
+  // Discard non-collections before checking for overlaps or assigning values.
   function estimate(board, {catalog,config}) {
     const groups = new Map(), used = new Set(), seen = new Set();
     let missing = 0, overlap = false;
     for (const loc of board.items) {
       const {row,col,w,h,kind,rarity,item_id} = loc;
-      if (loc.partial || !w || !h || kind == null || row < 0 || col < 0 ||
+      if (kind!==1 || loc.partial || !w || !h || row < 0 || col < 0 ||
           row+h>10 || col+w>12 || (board.covered && col+w>10)) continue;
       const cells = Array.from({length:w*h},(_,i)=>(row+Math.floor(i/w))*12+col+i%w);
       const key = [kind,w,h,rarity,item_id].join('/');
@@ -27,47 +26,98 @@
       cells.forEach(c=>used.add(c));
       groups.get(key).places.push({row,col});
     }
-    const parts = [{label:'收藏',type:1},{label:'珠宝',type:4},{label:'其他可见',type:null}];
-    for (const p of parts) {
-      p.groups = [...groups.values()].filter(g=>p.type==null ? ![1,4].includes(g.kind) : g.kind===p.type);
-      p.count = p.groups.reduce((n,g)=>n+g.places.length,0);
-      p.sum = p.groups.reduce((s,g)=>s+g.mean*g.places.length,0);
-    }
-    const visible = parts.reduce((s,p)=>s+p.sum,0);
-    const count = parts.reduce((n,p)=>n+p.count,0);
-    // Completeness only affects clue validation and which snapshot to keep.
-    // The displayed amount always comes from matched item groups alone.
+    const lots = [...groups.values()];
+    const visible = lots.reduce((s,g)=>s+g.mean*g.places.length,0);
+    const count = lots.reduce((n,g)=>n+g.places.length,0);
     const complete = !board.covered && !missing && !overlap && count>0;
-    return {parts,count,visible,tiles:used.size,missing,overlap,complete};
+    return {lots,count,visible,tiles:used.size,missing,overlap,complete};
+  }
+
+  function matches(i,c) {
+    return (!c.category || i.type===+c.category) && (!c.quality || i.rarity===+c.quality)
+      && global.CatalogTabs.matchesShape(i,c.shape);
+  }
+
+  // An unknown grade contributes probability, but is only a hard constraint
+  // when every candidate for that outline belongs to the clue's scope.
+  function bounds(m,c) {
+    let count=0,tiles=0,maxCount=0,maxTiles=0,minimum=0,maximum=0;
+    for (const g of m?.lots || []) {
+      const n=g.places.length, area=g.w*g.h*n;
+      const prices=g.goods.filter(i=>matches(i,c)).map(i=>i.price);
+      if (!prices.length) continue;
+      maxCount+=n;
+      maxTiles+=area;
+      maximum+=Math.max(...prices)*n;
+      if (prices.length===g.goods.length) {
+        count+=n;
+        tiles+=area;
+        minimum+=Math.min(...prices)*n;
+      }
+    }
+    return {count,tiles,maxCount,maxTiles,minimum,maximum,exhaustive:!!m?.complete && c.category==='1'};
+  }
+
+  // A price for exactly the visible lots conditions their grade probabilities.
+  // Keep one column per physical outline, including repeated shapes. The forward
+  // sums and backward pass give expected counts without enumerating all layouts.
+  function condition(m,c,total) {
+    const lots=[];
+    for (const g of m.lots) {
+      const goods=g.goods.filter(i=>matches(i,c));
+      if (!goods.length) continue;
+      if (goods.length!==g.goods.length) return null;
+      for (const _ of g.places) lots.push(goods);
+    }
+    const prefix=[new Map([[0,1]])];
+    let budget=400000; // keep OCR responsive on unusually large groups
+    for (const goods of lots) {
+      const last=prefix[prefix.length-1], next=new Map();
+      budget-=last.size*goods.length;
+      if (budget<0) return null;
+      for (const [s,p] of last) for (const i of goods) {
+        const v=s+i.price;
+        if (v<=total) next.set(v,(next.get(v)||0)+p*i.p);
+      }
+      prefix.push(next);
+    }
+    const mass=prefix[lots.length].get(total);
+    if (!mass) return false;
+    const counts=new Map();
+    let suffix=new Map([[total,1]]);
+    for (let j=lots.length-1;j>=0;j--) {
+      const prev=new Map();
+      for (const [s,p] of prefix[j]) for (const i of lots[j]) {
+        const q=suffix.get(s+i.price);
+        if (!q) continue;
+        prev.set(s,(prev.get(s)||0)+i.p*q);
+        counts.set(i,(counts.get(i)||0)+p*i.p*q/mass);
+      }
+      suffix=prev;
+    }
+    return counts;
   }
 
   function conflict(m,clues) {
+    if (!m) return '';
     if (m.overlap) return '有轮廓占用了同一格，请重新识别。';
     for (const c of clues) {
-      if (c.count==null && c.tiles==null) continue;
-      // Only the two types revealed by Nangong are exhaustive. Other scopes
-      // can contain more items than the board has explicitly shown.
-      const exhaustive=m.complete && !c.quality && ['1','4'].includes(c.category);
-      let count=0, tiles=0;
-      for (const p of m.parts) for (const g of p.groups) {
-        if ((c.category && g.kind!==+c.category) ||
-            (c.quality && !g.goods.every(i=>i.rarity===+c.quality)) ||
-            !global.CatalogTabs.matchesShape(g.goods[0], c.shape)) continue;
-        count+=g.places.length;
-        tiles+=g.w*g.h*g.places.length;
-      }
-      for (const [seen,reported,unit] of [[count,c.count,'件'],[tiles,c.tiles,'格']]) {
-        if (reported==null || (exhaustive ? seen===reported : seen<=reported)) continue;
+      if (c.category==='4') continue;
+      const {count,tiles,maxCount,maxTiles,minimum,maximum,exhaustive}=bounds(m,c);
+      for (const [seen,limit,reported,unit] of [[count,maxCount,c.count,'件'],[tiles,maxTiles,c.tiles,'格'],
+                                               [minimum,maximum,c.total,'原币']]) {
+        if (reported==null || (reported>=seen && (!exhaustive || reported<=limit))) continue;
         const subject=[global.CatalogTabs.rarities[c.quality],global.CatalogTabs.types[c.category],
           c.shape?.replace('x','×').replace(/^a(\d+)$/,'$1格')].filter(Boolean).join(' · ') || '全箱';
-        return subject+'在棋盘识别到 '+seen+' '+unit+'，文字线索为 '+reported+' '+unit+'。请核对轮廓或移除误读线索。';
+        const range=exhaustive && limit!==seen ? seen+'～'+limit : (exhaustive ? '' : '至少 ')+seen;
+        return subject+'在棋盘上应有 '+range+' '+unit+'，文字线索为 '+reported+' '+unit+'。请核对轮廓或移除误读线索。';
       }
     }
     return '';
   }
 
   function mount(host, context) {
-    const {types,rarities,outlines} = global.CatalogTabs;
+    const {rarities,outlines} = global.CatalogTabs;
     const names = new Map(outlines);
     const format = (v,n=2)=>v.toLocaleString('zh-CN',{maximumFractionDigits:n});
     const wan = v=>format(v/10000);
@@ -80,12 +130,12 @@
     };
     const card=add(host,'section','','opening');
     card.hidden=true;
-    let last=null, lastKey='', notice, warning, heading, amount, formula;
-    function lot(parent,g,other) {
+    let last=null, lastKey='', notice;
+    function lot(parent,g) {
       const box=add(parent,'details','','opening-lot');
       const title=add(box,'summary');
       const shape=g.w+'x'+g.h;
-      const name=(other ? types[g.kind]+' ' : '')+(rarities[g.rarity] ? rarities[g.rarity]+' ' : '')+
+      const name=(rarities[g.rarity] ? rarities[g.rarity]+' ' : '')+
         names.get(shape)+' '+g.w+'×'+g.h;
       const n=g.places.length;
       add(title,'span',name);
@@ -109,39 +159,19 @@
       const expanded=card.querySelector('.opening-all')?.open ?? true;
       card.hidden=false;
       card.replaceChildren();
-      const head=add(card,'div','','opening-price');
-      heading=add(head,'span');
-      amount=add(head,'strong');
       notice=add(card,'small','','warn');
-      warning=add(card,'small','','warn');
-      const parts=m.parts.filter(p=>p.count);
-      const terms=parts.map(p=>wan(p.sum));
-      formula=terms.length>1 ? add(card,'div',terms.join(' ＋ ')+' 万','opening-formula') : null;
       const details=add(card,'details','','opening-all');
       details.open=expanded;
-      add(details,'summary','估价明细 · '+m.count+' 件占 '+m.tiles+' 格');
-      add(details,'small','只计已识别的完整轮廓。点开看标价和概率，金额单位为万。');
-      for (const p of parts) {
-        const group=add(details,'div','','opening-part');
-        const line=add(group,'div','','opening-line');
-        add(line,'b',p.label+' · '+p.count+' 件');
-        add(line,'strong',wan(p.sum)+' 万');
-        for (const g of p.groups) lot(group,g,p.type==null);
-      }
-      add(card,'small','文字线索单独列出，避免重复计价。','opening-tip');
+      add(details,'summary','收藏明细 · '+m.count+' 件占 '+m.tiles+' 格');
+      for (const g of m.lots) lot(details,g);
     }
     return {
-      check(clues) {
-        if (!last) return;
-        const reason=conflict(last,clues);
-        warning.textContent=reason;
-        heading.textContent=reason ? '盘面与线索' : '已识别货值';
-        amount.textContent=reason ? '待核对' : last.count ? '约 '+wan(last.visible)+' 万' : '暂无匹配';
-        if (formula) formula.hidden=!!reason;
-      },
+      get current(){return last;},
       ingest(board) {
         if (!board) return false;
-        const key=JSON.stringify(board);
+        const items=board.items.filter(i=>i.kind===1);
+        if (!items.length) return false;
+        const key=JSON.stringify([board.covered,items]);
         const full=last?.complete;
         if (full && board.covered) {
           notice.textContent='记录遮挡右侧，沿用上次完整盘面。';
@@ -155,13 +185,13 @@
         last=m;
         lastKey=key;
         render(m);
-        if (board.covered) notice.textContent='记录遮住右侧，先算完整可见的货物。收起记录即可识别整盘。';
-        else if (m.missing) notice.textContent=m.missing+' 件与目录不符，仅合计已匹配的货物。';
+        if (board.covered) notice.textContent='记录遮住右侧，先算可见的完整收藏。';
+        else if (m.missing) notice.textContent=m.missing+' 件与目录不符，仅计入匹配的收藏。';
         return true;
       },
       reset(){last=null;lastKey='';card.hidden=true;card.replaceChildren();}
     };
   }
-  global.Opening = {estimate,mount,conflict};
+  global.Opening = {estimate,mount,conflict,bounds,matches,condition};
   if (typeof module!=='undefined' && module.exports) module.exports=global.Opening;
 })(globalThis);

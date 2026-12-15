@@ -5,7 +5,7 @@
     const section = document.createElement('section');
     section.className = 'mean-ocr';
     section.innerHTML = [
-      '<h2>开局估价与均价识别</h2>',
+      '<h2>开局收藏与均价识别</h2>',
       '<div class="controls" data-ocr-controls>',
       '<button type="button" class="primary" data-ocr-capture>识别游戏画面</button>',
       '<button type="button" data-ocr-open>导入截图</button>',
@@ -51,7 +51,7 @@
     precisionHint.className = 'hint';
     precisionHint.textContent = '识别完整均价时，按当前设置与线索小数位数中较高的精度试算。';
     form.querySelector('details').append(precisionHint);
-    hint.textContent = '开局露出完整棋盘，右侧自动列出各轮廓的期望价。也可用 Ctrl + V 粘贴游戏截图或整条均价线索。';
+    hint.textContent = '开局先露出收藏轮廓，再打开「已有线索 → 记录」。右侧自动合计收藏和线索净增。也可用 Ctrl + V 粘贴游戏截图或整条均价线索。';
     let pending = null;
     let reads = Promise.resolve();
     const historyPanel = find('[data-ocr-history]');
@@ -186,7 +186,8 @@
       field('area').value = tiles || '';
       compute();
       status.classList.remove('warn');
-      status.textContent = (latest ? '已填入最新均价：' : '已填入：') + clue.text;
+      status.textContent = (latest ? '已填入最新均价：' : '已填入：') + clue.text +
+        (clue.category === '4' ? '（珠宝只用于反推，不计入合计）' : '');
     }
 
     function showCandidates(candidates, latestIndex, message, history) {
@@ -263,8 +264,11 @@
           return;
         }
         const update = round.ingest(result,auto);
+        const clues = [...(result.candidates || []), ...(result.facts || [])];
+        const onlyJewels = clues.length > 0 && clues.every(c => c.category === '4');
         if (auto) {
-          report('自动识别中 · '+(update.changed ? '已更新本局汇总。' :
+          report('自动识别中 · '+(onlyJewels && !result.board ? '珠宝线索不计入合计。' :
+            update.changed ? '已更新本局汇总。' :
             result.facts?.length || result.candidates?.length ? '没有新增线索。' : '未读到可用线索。'));
           if (!update.changed && !result.preview) return;
           resetPreview();
@@ -285,15 +289,17 @@
           if (result.board && !result.facts?.length && !result.recognizedInfo && result.latestIndex !== null) {
             status.classList.remove('warn');
             status.textContent = result.board.covered ? '棋盘右侧被遮挡，收起记录后再识别完整盘面。' :
-              '已识别棋盘，点右侧轮廓查看物品价格和概率。';
+              '已识别收藏，点右侧轮廓查看物品价格和概率。';
           } else if (result.facts?.length || (result.recognizedInfo === true && result.message)) {
             status.classList.remove('warn');
-            status.textContent = result.message;
+            status.textContent = onlyJewels ? '已识别珠宝线索，留作心算。' : result.message;
           } else {
             setError(result.message || '没有识别到单件均价，请截取包含线索文字和完整数字的区域。');
           }
         } else if (auto && (!fill.checked || !update.newest || form.contains(document.activeElement))) {
-          status.textContent = result.message || '均价已记入本局，点右侧「反推」可回填。';
+          status.textContent = result.latestIndex !== null && result.candidates.every(c => c.category === '4')
+            ? '珠宝均价只用于反推，可从最近三条识别记录回填。'
+            : result.message || '均价已记入本局，点右侧「反推」可回填。';
           status.classList.toggle('warn',result.latestIndex === null);
         } else {
           choices.replaceChildren();

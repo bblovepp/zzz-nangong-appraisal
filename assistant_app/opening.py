@@ -44,12 +44,13 @@ def read_opening(frame, record_open=False):
         scene = analyze_frame(crop, (0, 0, *SIZE), icons_dir=ICONS)
     items = []
     for item in scene["items"]:
-        if item["partial"] or item["kind"] is None:
+        # Only complete collections contribute to the opening subtotal.
+        if item["partial"] or item["kind"] != 1:
             continue
         if covered and item["col"] + item["w"] > 10:
             continue
         items.append({key: item[key] for key in
                       ("row", "col", "w", "h", "kind", "rarity", "item_id")})
-    if not any(i["kind"] in (1, 4) for i in items):
+    if not items:
         return None
     return {"covered": bool(covered), "items": items}
