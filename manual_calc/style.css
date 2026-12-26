@@ -290,3 +290,29 @@ main:has(#workspace.has-round),body:has(#workspace.has-round) .mast-inner{max-wi
   .live-detail{padding:6px}.live-goods{font-size:11px}.live-goods img{display:none}
   .round-body{padding-inline:10px}.live-goods{gap:3px}.grid-lot b{font-size:10px}
 }
+/* A breakdown of the known total, never a second amount to add. */
+.focus-summary{margin:9px 0 0;padding:9px 0 0;border-top:1px solid var(--line);color:var(--ink)}
+.focus-summary>summary{display:block;list-style:none;cursor:pointer;font-size:13px;color:inherit}
+.focus-summary>summary::-webkit-details-marker{display:none}
+.focus-title{display:flex;align-items:center;gap:6px;color:var(--green)}
+.focus-title::before{content:"";border:solid currentColor;border-width:0 1.5px 1.5px 0;width:6px;height:6px;transform:rotate(-45deg);margin:0 3px 0 1px}
+.focus-summary[open] .focus-title::before{transform:rotate(45deg);margin-bottom:4px}
+.focus-title strong{font-size:17px;margin-left:auto}
+.focus-columns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:3px;margin-top:5px}
+.focus-columns>span{display:grid;align-content:start;gap:2px;color:var(--muted);font-size:12px}
+.focus-columns>span+span{border-left:1px solid var(--line);padding-left:8px}
+.focus-columns b{color:var(--ink);font-size:clamp(13px,1.02vw,15px);line-height:1.4;font-weight:650;letter-spacing:-.025em;overflow-wrap:anywhere}
+.focus-columns b.is-unknown{color:var(--muted);font-weight:400}
+.focus-breakdown{color:var(--muted);font-size:12px;line-height:1.55;margin-top:8px;background:#ffffff94;padding:7px 8px;border-radius:7px}
+.focus-breakdown>div{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.focus-breakdown>div+div{margin-top:3px}
+.focus-breakdown b{flex:none;color:var(--ink);font-weight:600}
+.focus-breakdown span{text-align:right}
+.focus-breakdown p{margin:5px 0 0;border-top:1px solid var(--line);padding-top:5px;font-size:12px}
+@media (max-height:720px),(max-width:980px){
+  #round-panel .round-result{max-height:38vh;overflow-y:auto;flex-shrink:0}
+  .focus-summary{padding-top:5px;margin-top:5px}.focus-columns{margin-top:3px}
+}
+@media (max-width:400px){
+  .focus-columns>span+span{padding-left:4px}.focus-columns b{font-size:12px}
+}

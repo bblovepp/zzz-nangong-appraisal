@@ -304,6 +304,26 @@
     }
 
     const priced=rows.filter(r=>r.amount!=null && !r.error);
+    result.net=reconcile(m,priced,catalog,config,universal);
+    result.hasValue ||= priced.length>0;
+    if (universal) result.focus=categorySummary(m,priced,catalog,config);
+    for (const r of rows) {
+      const adjustment=narrowed.savings.get(r.c);
+      if (!adjustment) continue;
+      r.delta=(r.delta || 0)+adjustment;
+      r.explanation=[r.explanation,'筛除不符候选 '+(adjustment<0?'−':'＋')+priceText(Math.abs(adjustment))].filter(Boolean).join(' · ');
+      result.net+=adjustment;
+    }
+    result.amount=base+result.net;
+    result.unpriced=rows.length-priced.length;
+    result.mixed=!universal && priced.some(r=>!r.c.category && r.pool.some(i=>i.type===4) && !r.estimated);
+    return result;
+  }
+
+  // Use the same overlap rules for the overall amount and its breakdown.
+  // The latter runs on copies of prepared rows and never modifies the total.
+  function reconcile(m,priced,catalog,config,universal) {
+    let net=0;
     const ledger=[], closed=new Set();
     if (m?.complete) for (const i of catalog) if (i.type===1) closed.add(i.id);
     for (const g of m?.lots || []) for (const i of g.goods) {
@@ -386,20 +406,42 @@
       for (const id of ids) closed.add(id);
       included.push(r);
       r.delta=delta;
-      result.net+=delta;
-      result.hasValue=true;
+      net+=delta;
     }
-    for (const r of rows) {
-      const adjustment=narrowed.savings.get(r.c);
-      if (!adjustment) continue;
-      r.delta=(r.delta || 0)+adjustment;
-      r.explanation=[r.explanation,'筛除不符候选 '+(adjustment<0?'−':'＋')+priceText(Math.abs(adjustment))].filter(Boolean).join(' · ');
-      result.net+=adjustment;
-    }
-    result.amount=base+result.net;
-    result.unpriced=rows.length-priced.length;
-    result.mixed=!universal && priced.some(r=>!r.c.category && r.pool.some(i=>i.type===4) && !r.estimated);
-    return result;
+    return net;
+  }
+
+  // Count only evidence attributable to a single category. Reconcile that
+  // subset independently: a broad total may have absorbed a category's delta
+  // in the main ledger, while the category amount itself is still known.
+  const focusTypes=[1,0,3];
+  function categorySummary(m,priced,catalog,config) {
+    const parts=focusTypes.map(type=>{
+      const lots=(m?.lots || []).filter(g=>g.goods.every(i=>i.type===type));
+      const evidence=priced.filter(r=>r.c.category===String(type) ||
+        (r.pool.length>0 && r.pool.every(i=>i.type===type))).map(r=>({...r}));
+      const visible=sum(lots,g=>g.mean*g.places.length);
+      const seen=sum(lots,g=>g.places.length);
+      const tiles=sum(lots,g=>g.w*g.h*g.places.length);
+      const entry={type,label:categories[type],seen,tiles,visible,amount:null,estimated:false,clues:evidence.length};
+      if (!seen && !evidence.length) return entry;
+      const group=evidence.find(r=>!r.c.shape && !r.c.quality && r.c.category===String(type));
+      const measured=group && !group.estimated;
+      const adjustment=evidence.length ? reconcile({lots},evidence,catalog,config,true) : 0;
+      entry.amount=measured ? group.amount : Math.max(0,visible+adjustment);
+      entry.estimated=measured ? !!(group.c.total==null && (group.open || group.uncertain)) :
+        lots.some(g=>g.goods.some(i=>i.price!==g.goods[0].price)) ||
+        evidence.some(r=>Math.abs(r.delta)>epsilon && (r.open || r.estimated || r.uncertain));
+      if (entry.amount===0) entry.estimated=false;
+      if (group) {
+        entry.source=group.c.total!=null ? '品类总价' :
+          group.c.mean?.mode==='full' ? '均价 × '+group.n+' 件'+(group.open?'（最少候选）':'') :
+          group.c.count!=null ? '共 '+group.c.count+' 件' : '共 '+group.c.tiles+' 格';
+      }
+      return entry;
+    });
+    const known=parts.filter(p=>p.amount!=null);
+    return {parts,amount:known.length ? sum(known,p=>p.amount) : null,estimated:known.some(p=>p.estimated)};
   }
 
   function mount({workspace,money,catalog,config}, form, recall, clear) {
@@ -426,12 +468,53 @@
       parent.append(node);
       return node;
     }
+
+    // Keep the three readouts visible when the evidence list is scrolled.
+    const focus=add(summary,'details','','focus-summary');
+    const caption=add(focus,'summary');
+    const title=add(caption,'span','','focus-title');
+    add(title,'b','三类小计');
+    const subtotal=add(title,'strong','—');
+    subtotal.dataset.focusTotal='';
+    const columns=add(caption,'span','','focus-columns');
+    const fields=focusTypes.map(type=>{
+      const part=add(columns,'span');
+      add(part,'span',categories[type]);
+      const amount=add(part,'b','—');
+      amount.dataset.focusCategory=String(type);
+      return amount;
+    });
+    const breakdown=add(focus,'div','','focus-breakdown');
+    const displayPart=entry=>entry?.amount==null ? '—' :
+      (entry.estimated ? '约 '+priceText(entry.amount) : money(Math.round(entry.amount)));
+    function showCategories(result) {
+      const data=result.focus;
+      focus.hidden=!!result.warning;
+      subtotal.textContent=displayPart(data);
+      breakdown.replaceChildren();
+      fields.forEach((field,index)=>{
+        const entry=data?.parts[index];
+        field.textContent=displayPart(entry);
+        field.classList.toggle('is-unknown',entry?.amount==null);
+        if (!entry) return;
+        const line=add(breakdown,'div');
+        add(line,'b',entry.label);
+        const facts=[];
+        if (entry.seen) facts.push('已见 '+entry.seen+' 件 / '+entry.tiles+' 格');
+        if (entry.source) facts.push(entry.source);
+        else if (entry.clues) facts.push(entry.clues+' 组品类线索已扣重');
+        add(line,'span',facts.join(' · ') || '暂无明确品类信息');
+      });
+      add(breakdown,'p','小计只列品类明确的货值，已计入本局合计。跨品类线索不按比例拆分。');
+    }
+
     const signed=v=>Math.abs(v)<epsilon ? '0 万' : (v>0 ? '＋' : '−')+priceText(Math.abs(v));
     function draw() {
       const result=combine(opening.current,data.groups.values(),{catalog,config,universal:true,rounding:form.elements.rounding.value});
       const {base,net,rows,amount,warning}=result;
       const any=!!opening.current || rows.length>0;
       summary.hidden=!any;
+      showCategories(result);
       summary.classList.toggle('is-warning',!!warning);
       summary.querySelector('[data-round-amount]').textContent=warning ? '待核对' :
         result.hasValue ? ((rows.length || opening.current?.lots.some(g=>g.goods.some(i=>i.price!==g.goods[0].price)))
