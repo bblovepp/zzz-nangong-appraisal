@@ -100,6 +100,8 @@ test('六类小计只含已知品类，同形重复物品逐件计，一件同�
   const {focus,amount}=run(s);
   assert.deepEqual(focus.parts.map(p=>p.type),[1,0,3,2,4,5]);
   assert.deepEqual(focus.parts.map(p=>p.seen),[1,1,2,1,1,1]);
+  assert.deepEqual(focus.parts.map(p=>p.count),[1,1,2,1,1,1]);
+  assert.equal(focus.count,7);
   assert.deepEqual(focus.parts.map(p=>p.amount),[goods[0].price,goods[1].price,2*goods[2].price,
     goods[5].price,goods[4].price,goods[6].price]);
   assert.equal(focus.amount,goods.reduce((a,g)=>a+g.price,0));
@@ -137,13 +139,19 @@ test('无品类的线索不摊派，明确零件与未知分开，音像均价�
   assert.equal(run(s,[gold]).focus.amount,null);
   const empty=run(s,[gold,zero]);
   assert.deepEqual(empty.focus.parts.map(e=>e.amount),[0,null,null,null,null,null]);
+  assert.deepEqual(empty.focus.parts.map(e=>e.count),[0,null,null,null,null,null]);
+  assert.equal(empty.focus.count,0);
   const audio={...open,category:'0'};
   audio.mean={...audio,value:'50500',mode:'full',unit:'coin'};
   const r=run(s,[audio,gold]);
   assert.equal(r.focus.amount,151500);
+  assert.equal(r.focus.count,3);
+  assert.equal(r.focus.approxCount,true);
   assert.equal(r.focus.estimated,true);
   const next=r.rows[0].rows[1];
-  assert.equal(run(s,[gold,{...audio,pick:next.count}]).focus.amount,next.total);
+  const picked=run(s,[gold,{...audio,pick:next.count}]).focus;
+  assert.equal(picked.amount,next.total);
+  assert.equal(picked.count,next.count);
   assert.equal(run(s,[{...open,category:'0',count:3,mean:audio.mean}]).focus.estimated,false);
 });
 
@@ -173,12 +181,14 @@ test('金色十二格归入收藏，未定品类的金色六格只进已知合�
   const a=run(s);
   assert.deepEqual(a.focus.parts.map(p=>p.seen),[1,0,0,0,0,0]);
   assert.equal(a.focus.parts[0].inferred,1);
+  assert.equal(a.focus.count,1);
   assert.equal(a.focus.parts[0].tiles,12);
   assert.ok(a.amount>a.focus.amount);
   s.ingest({items:[{...items[0],kind:1},{...items[1],kind:3}]},true);
   const b=run(s);
   assert.equal(b.focus.parts[0].inferred,0);
   assert.equal(b.focus.parts[2].seen,1);
+  assert.equal(b.focus.count,2);
   near(b.amount,b.focus.amount);
 });
 
@@ -198,4 +208,43 @@ test('六类已见物品与六条品类总价分别扣重，清空后各类均�
   }
   s.reset();
   assert.deepEqual(run(s).focus.parts.map(p=>p.amount),Array(6).fill(null));
+});
+
+test('品类总件数覆盖已见件数，跨类线索、重复扫描、清空不串数',()=>{
+  const s=tracker(ctx);
+  const board={items:[cell(0,0,0),cell(0,1,0),cell(1,0,3),cell(1,1)]};
+  const audio={...open,category:'0',count:5};
+  const all={...open,count:20};
+  for(let k=0;k<2;k++){
+    s.ingest(board,true);
+    const f=run(s,[audio,all]).focus;
+    assert.deepEqual(f.parts.map(p=>p.count),[null,5,1,null,null,null]);
+    assert.equal(f.parts[1].seen,2);
+    assert.equal(f.count,6);
+    assert.equal(f.approxCount,false);
+    assert.equal(f.minCount,false);
+  }
+  assert.equal(run(s).focus.count,3);
+  s.reset();
+  assert.equal(run(s).focus.count,null);
+  assert.equal(run(s,[audio]).focus.count,5);
+});
+
+test('价格已知而数量未知时不编造件数，至少件数与约数分开',()=>{
+  const s=tracker(ctx);
+  const price={...open,category:'3',total:855000};
+  const count={...open,category:'4',count:2};
+  const f=run(s,[price,count]).focus;
+  assert.equal(f.parts[2].count,null);
+  assert.equal(f.count,2);
+  assert.equal(f.minCount,true);
+  const item=catalog.find(i=>i.type===3 && i.price<855000);
+  s.ingest({items:[exact(item,0,0)]});
+  const a=run(s,[price,count]).focus;
+  assert.equal(a.count,3);
+  assert.equal(a.parts[2].minCount,true);
+  assert.equal(a.parts[2].amount,855000);
+  const t=run(s,[{...open,category:'3',tiles:18}]).focus;
+  assert.equal(t.approxCount,true);
+  assert.ok(t.count>=1);
 });

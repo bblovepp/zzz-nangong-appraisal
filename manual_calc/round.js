@@ -415,6 +415,28 @@
   // subset independently: a broad total may have absorbed a category's delta
   // in the main ledger, while the category amount itself is still known.
   const focusTypes=[1,0,3,2,4,5];
+  // Count the same evidence as the amount. A category-wide count already
+  // includes its visible lots. Do not infer a count from a total price alone.
+  function categoryCount(group, evidence, lots, seen) {
+    if (group?.c.count!=null) return {count:group.c.count};
+    if (group?.amount===0) return {count:0};
+    if (group?.n!=null) {
+      return {count:group.n,approxCount:!!(group.estimated || group.open || group.uncertain)};
+    }
+    if (!evidence.length) return {count:seen || null};
+
+    // Subgroups can overlap one another and ambiguous board lots. Report only
+    // the guaranteed minimum, counting clear non-members outside each scope.
+    let lower=seen;
+    for (const r of evidence) {
+      const n=r.c.count ?? (r.estimated || r.uncertain ? null : r.n);
+      if (n==null || !n) continue;
+      const outside=sum(lots,g=>g.goods.some(i=>r.ids.has(i.id)) ? 0 : g.places.length);
+      lower=Math.max(lower,outside+n);
+    }
+    return {count:lower || null,minCount:lower>0};
+  }
+
   function categorySummary(m,priced,catalog,config) {
     const parts=focusTypes.map(type=>{
       const lots=(m?.lots || []).filter(g=>g.goods.every(i=>i.type===type));
@@ -424,9 +446,10 @@
       const seen=sum(lots,g=>g.places.length);
       const tiles=sum(lots,g=>g.w*g.h*g.places.length);
       const inferred=sum(lots,g=>g.kind==null ? g.places.length : 0);
-      const entry={type,label:categories[type],seen,tiles,inferred,visible,amount:null,estimated:false,clues:evidence.length};
+      const entry={type,label:categories[type],seen,tiles,inferred,visible,count:null,amount:null,estimated:false,clues:evidence.length};
       if (!seen && !evidence.length) return entry;
       const group=evidence.find(r=>!r.c.shape && !r.c.quality && r.c.category===String(type));
+      Object.assign(entry,categoryCount(group,evidence,lots,seen));
       const measured=group && !group.estimated;
       const adjustment=evidence.length ? reconcile({lots},evidence,catalog,config,true) : 0;
       entry.amount=measured ? group.amount : Math.max(0,visible+adjustment);
@@ -442,7 +465,14 @@
       return entry;
     });
     const known=parts.filter(p=>p.amount!=null);
-    return {parts,amount:known.length ? sum(known,p=>p.amount) : null,estimated:known.some(p=>p.estimated)};
+    const counted=known.filter(p=>p.count!=null);
+    const partial=known.some(p=>p.count==null || p.minCount);
+    // An uncounted category with a known price cannot turn the others' zero
+    // or estimated counts into an exact (or minimum) combined quantity.
+    const minimum=sum(counted,p=>p.approxCount ? p.seen : p.count);
+    const count=partial ? (minimum || null) : counted.length ? sum(counted,p=>p.count) : null;
+    return {parts,count,minCount:partial,approxCount:!partial && counted.some(p=>p.approxCount),
+      amount:known.length ? sum(known,p=>p.amount) : null,estimated:known.some(p=>p.estimated)};
   }
 
   function mount({workspace,money,catalog,config}, form, recall, clear) {
@@ -475,26 +505,41 @@
     const caption=add(focus,'summary');
     const title=add(caption,'span','','focus-title');
     add(title,'b','六类小计');
+    const totalCount=add(title,'span','—','focus-count');
+    totalCount.dataset.focusCountTotal='';
     const subtotal=add(title,'strong','—');
     subtotal.dataset.focusTotal='';
     const columns=add(caption,'span','','focus-columns');
     const fields=focusTypes.map(type=>{
       const part=add(columns,'span');
-      add(part,'span',categories[type]);
+      const label=add(part,'span','','focus-label');
+      add(label,'span',categories[type]);
+      const count=add(label,'span','—','focus-count');
+      count.dataset.focusCount=String(type);
       const amount=add(part,'b','—');
       amount.dataset.focusCategory=String(type);
-      return amount;
+      return {amount,count};
     });
     const breakdown=add(focus,'div','','focus-breakdown');
     const displayPart=entry=>entry?.amount==null ? '—' :
       (entry.estimated ? '约 '+priceText(entry.amount) : money(Math.round(entry.amount)));
+    function showCount(node,entry) {
+      const prefix=entry?.minCount ? '≥' : entry?.approxCount ? '约' : '';
+      const unknown=entry?.count==null;
+      node.textContent=unknown ? '—' : prefix+entry.count+' 件';
+      node.classList.toggle('is-unknown',unknown);
+      node.title=unknown ? '件数未知' : entry.minCount ? '已确认的最少件数' :
+        entry.approxCount ? '按当前线索估算的件数' : '已计入小计的件数';
+    }
     function showCategories(result) {
       const data=result.focus;
       focus.hidden=!!result.warning;
       subtotal.textContent=displayPart(data);
+      showCount(totalCount,data);
       breakdown.replaceChildren();
-      fields.forEach((field,index)=>{
+      fields.forEach(({amount:field,count},index)=>{
         const entry=data?.parts[index];
+        showCount(count,entry);
         field.textContent=displayPart(entry);
         field.classList.toggle('is-unknown',entry?.amount==null);
         if (!entry) return;
