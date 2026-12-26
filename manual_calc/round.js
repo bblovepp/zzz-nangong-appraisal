@@ -414,7 +414,7 @@
   // Count only evidence attributable to a single category. Reconcile that
   // subset independently: a broad total may have absorbed a category's delta
   // in the main ledger, while the category amount itself is still known.
-  const focusTypes=[1,0,3];
+  const focusTypes=[1,0,3,2,4,5];
   function categorySummary(m,priced,catalog,config) {
     const parts=focusTypes.map(type=>{
       const lots=(m?.lots || []).filter(g=>g.goods.every(i=>i.type===type));
@@ -423,7 +423,8 @@
       const visible=sum(lots,g=>g.mean*g.places.length);
       const seen=sum(lots,g=>g.places.length);
       const tiles=sum(lots,g=>g.w*g.h*g.places.length);
-      const entry={type,label:categories[type],seen,tiles,visible,amount:null,estimated:false,clues:evidence.length};
+      const inferred=sum(lots,g=>g.kind==null ? g.places.length : 0);
+      const entry={type,label:categories[type],seen,tiles,inferred,visible,amount:null,estimated:false,clues:evidence.length};
       if (!seen && !evidence.length) return entry;
       const group=evidence.find(r=>!r.c.shape && !r.c.quality && r.c.category===String(type));
       const measured=group && !group.estimated;
@@ -469,11 +470,11 @@
       return node;
     }
 
-    // Keep the three readouts visible when the evidence list is scrolled.
+    // Keep all six category amounts visible when the evidence list is scrolled.
     const focus=add(summary,'details','','focus-summary');
     const caption=add(focus,'summary');
     const title=add(caption,'span','','focus-title');
-    add(title,'b','三类小计');
+    add(title,'b','六类小计');
     const subtotal=add(title,'strong','—');
     subtotal.dataset.focusTotal='';
     const columns=add(caption,'span','','focus-columns');
@@ -501,11 +502,12 @@
         add(line,'b',entry.label);
         const facts=[];
         if (entry.seen) facts.push('已见 '+entry.seen+' 件 / '+entry.tiles+' 格');
+        if (entry.inferred) facts.push('按候选推断 '+entry.inferred+' 件');
         if (entry.source) facts.push(entry.source);
         else if (entry.clues) facts.push(entry.clues+' 组品类线索已扣重');
         add(line,'span',facts.join(' · ') || '暂无明确品类信息');
       });
-      add(breakdown,'p','小计只列品类明确的货值，已计入本局合计。跨品类线索不按比例拆分。');
+      add(breakdown,'p','候选物品都属同一类时，按该类统计。品类未定的物品和跨品类线索只计入已知合计。');
     }
 
     const signed=v=>Math.abs(v)<epsilon ? '0 万' : (v>0 ? '＋' : '−')+priceText(Math.abs(v));
