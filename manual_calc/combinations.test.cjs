@@ -12,26 +12,26 @@ test('个人结算按件数合并，重新读取、停用及删除均不重复�
   try {
     for (let i=0;i<2;i++) {
       model.updateStats([row,{...row,active:false}]);
-      assert.equal(model.boardCount,116);
-      assert.equal(model.countAll,3983);
-      assert.equal(model.meanAll,11842/3983);
-      assert.equal(model.stats[2].mean,4444/1502);
-      assert.equal(model.areaEstimator(catalog.filter(i=>i.rarity===2),120)(11).lo,33);
+      assert.equal(model.boardCount,198);
+      assert.equal(model.countAll,6840);
+      assert.equal(model.meanAll,20306/6840);
+      assert.equal(model.stats[2].mean,7497/2599);
+      assert.equal(model.areaEstimator(catalog.filter(i=>i.rarity===2),120)(11).lo,32);
     }
   } finally {model.updateStats([]);}
-  assert.equal(model.boardCount,115);
-  assert.equal(model.countAll,3967);
-  assert.equal(model.stats[2].mean,4396/1490);
+  assert.equal(model.boardCount,197);
+  assert.equal(model.countAll,6824);
+  assert.equal(model.stats[2].mean,7449/2587);
 });
 
 test('富豪场按件统计占格，估计值使用完整精度', () => {
-  assert.equal(countAll,3967);
-  assert.equal(meanAll,11784/3967);
-  assert.deepEqual(stats.map(x => x.mean.toFixed(2)),['3.36','3.40','2.95','2.65','2.42']);
+  assert.equal(countAll,6824);
+  assert.equal(meanAll,20248/6824);
+  assert.deepEqual(stats.map(x => x.mean.toFixed(2)),['3.42', '3.40', '2.88', '2.71', '2.49']);
   const byGrade = k => areaEstimator(catalog.filter(i => i.rarity === k),120);
-  assert.deepEqual(stats.map((_,k) => byGrade(k)(11).lo),[37,37,32,29,27]);
+  assert.deepEqual(stats.map((_,k) => byGrade(k)(11).lo),[38, 37, 32, 30, 27]);
   assert.equal(byGrade(1)(7).lo,24);
-  assert.equal(byGrade(2)(5).lo,15);
+  assert.equal(byGrade(2)(5).lo,14);
   assert.equal(areaEstimator(catalog,120)(12).lo,36);
   assert.equal(areaEstimator(catalog,28)(12).baseline,36);
   const fixed = areaEstimator(catalog.filter(i => i.width*i.height === 2),120)(11);
@@ -73,7 +73,7 @@ test('珠宝饰品的两种六件搭配和十种九件搭配', () => {
   assert.ok(a.complete);
   const estimate = areaEstimator(jewelry,120)(6,a);
   assert.equal(estimate.lo,18);
-  assert.equal(estimate.hi,18);
+  assert.equal(estimate.hi,19);
   assert.equal(a.peakLow,1500000);
   assert.equal(a.peakHigh,1500000);
   assert.deepEqual(a.examples.map(e => [e.mix,e.min,e.max]), [

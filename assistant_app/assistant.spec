@@ -23,5 +23,5 @@ for dist in ("numpy", "opencv-python-headless", "pillow"):
 a = Analysis([str(source / "run.py")], pathex=[str(source)], binaries=[], datas=data,
              hiddenimports=["art_match"], hookspath=[], runtime_hooks=[], excludes=["matplotlib", "scipy", "IPython"])
 pyz = PYZ(a.pure)
-exe = EXE(pyz, a.scripts, a.binaries, a.datas, [], name="南宫羽估价助手",
+exe = EXE(pyz, a.scripts, a.binaries, a.datas, [], name="富豪场通用估价计算器",
           icon=str(source / "assistant.ico"), console=False, upx=False, disable_windowed_traceback=False)

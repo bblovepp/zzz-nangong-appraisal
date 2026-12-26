@@ -25,10 +25,10 @@ test('富豪场全目录按件分配各品质权重，同组多款平分概率',
   const prob=i=>model.probabilities.get(i.id);
   assert.equal(model.probabilities.size,355);
   assert.ok(catalog.every(i=>prob(i)>0));
-  assert.deepEqual(config.qualityCounts,[634,3462,4868,2038,2299]);
+  assert.deepEqual(config.qualityCounts,[752,4269,5965,2430,2742]);
   config.qualityCounts.forEach((n,k)=>{
     const sum=catalog.filter(i=>i.rarity===k).reduce((v,i)=>v+prob(i),0);
-    assert.ok(Math.abs(sum-n/13301)<1e-10);
+    assert.ok(Math.abs(sum-n/16158)<1e-10);
   });
   const group=catalog.filter(i=>i.type===1 && i.rarity===1 && i.width===2 && i.height===2 && i.price===980000);
   assert.equal(group.length,4);
@@ -37,7 +37,7 @@ test('富豪场全目录按件分配各品质权重，同组多款平分概率',
 
 test('收藏轮廓条件概率与本局汇总使用同一组期望价格',()=>{
   const {catalog,config}=options;
-  for(const [shape,wan] of [['1x1','45.45'],['1x2','39.52'],['2x1','53.65'],['2x2','79.70']]){
+  for(const [shape,wan] of [['1x1','45.45'],['1x2','39.37'],['2x1','53.65'],['2x2','79.42']]){
     const pool=catalog.filter(i=>i.type===1 && global.CatalogTabs.matchesShape(i,shape));
     const {probabilities,mean}=global.CatalogTabs.modelDistribution(pool,config);
     assert.ok(Math.abs([...probabilities.values()].reduce((v,x)=>v+x,0)-1)<1e-10);

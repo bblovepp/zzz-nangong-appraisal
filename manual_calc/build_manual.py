@@ -11,7 +11,7 @@ ROOT = HERE.parent
 sys.path.insert(0, str(ROOT))
 from build import assemble, read_json
 
-HTML_NAME = "南宫羽富豪场估价计算器.html"
+HTML_NAME = "富豪场通用估价计算器.html"
 
 
 def render(*, desktop_ocr=True):

@@ -48,7 +48,7 @@
     }
     if (!(totalWeight > 0)) return null;
     for (const [id, weight] of probabilities) probabilities.set(id, weight / totalWeight);
-    return {probabilities, mean: weightedPrice / totalWeight};
+    return {probabilities, mean: items.length === 1 ? items[0].price : weightedPrice / totalWeight};
   }
 
   function formatProbability(distribution, item) {

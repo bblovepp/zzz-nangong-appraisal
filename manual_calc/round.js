@@ -167,7 +167,7 @@
         if (scope.count==null && scope.tiles==null && r.rows?.length>1) {
           r=assess(scope,context,b.count+1,upper,areaLimit);
         } else {
-          r={error:true,note:'收藏轮廓拼不出这个金额，请核对'};
+          r={error:true,note:'已见轮廓拼不出这个金额，请核对'};
         }
       } else if (expected) {
         r.expected=expected;
@@ -201,16 +201,82 @@
     };
   }
 
+
+  // A hard upper bound (including zero) can exclude colours/categories from
+  // an open outline. Narrow only on logical impossibility, never on the mean.
+  function restrictBoard(m,clues) {
+    const savings=new Map();
+    if (!m?.count || !clues.length) return {m,savings};
+    let changed=false;
+    const active=clues.filter(c=>c.count!=null || c.tiles!=null || c.total!=null);
+    for (let pass=0;pass<=active.length;pass++) {
+      changed=false;
+      for (const c of active) {
+        const b=global.Opening.bounds(m,c);
+        if (c.count<b.count || c.tiles<b.tiles || c.total<b.minimum) continue;
+        const lots=[];
+        let adjustment=0;
+        for (const g of m.lots) {
+          const must=g.goods.every(i=>global.Opening.matches(i,c));
+          const floor=must ? Math.min(...g.goods.map(i=>i.price)) : 0;
+          const choices=g.goods.filter(i=>!global.Opening.matches(i,c) ||
+            ((must || c.count==null || b.count<c.count) &&
+             (must || c.tiles==null || b.tiles+cells(i)<=c.tiles) &&
+             (c.total==null || b.minimum-floor+i.price<=c.total)));
+          if (!choices.length) return {m,savings,warning:'线索与已见物品不相容，请核对「'+name(c)+'」。'};
+          if (choices.length===g.goods.length) {lots.push(g);continue;}
+          const p=sum(choices,i=>i.p);
+          const goods=choices.map(i=>({...i,p:i.p/p}));
+          const mean=goods.length===1 ? goods[0].price : sum(goods,i=>i.p*i.price);
+          lots.push({...g,goods,mean});
+          adjustment+=(mean-g.mean)*g.places.length;
+          changed=true;
+        }
+        m={...m,lots,visible:m.visible+adjustment};
+        if (Math.abs(adjustment)>epsilon) savings.set(c,(savings.get(c)||0)+adjustment);
+        const warning=global.Opening.conflict(m,active);
+        if (warning) return {m,savings,warning};
+      }
+      if (!changed) break;
+    }
+    return {m,savings};
+  }
+
+  // Only compare hard facts for contained scopes. Counts and values inferred
+  // from statistical priors are not evidence of a contradiction.
+  function nestedConflict(rows) {
+    for (const parent of rows) {
+      if (!parent.pool.length) continue;
+      const sub=rows.filter(r=>r!==parent && r.pool.length &&
+        r.pool.every(i=>parent.ids.has(i.id)));
+      for (const field of ['count','tiles','total']) {
+        const bound=parent.c[field];
+        if (bound==null) continue;
+        if (sub.some(r=>r.c[field]>bound)) return name(parent.c)+' 小于已知子组，请核对线索。';
+        for (const part of new Set(sub.map(r=>partition(r.c)))) {
+          const same=sub.filter(r=>partition(r.c)===part && r.c[field]!=null);
+          if (same.length>1 && same.every((r,j)=>same.slice(0,j).every(t=>!t.pool.some(i=>r.ids.has(i.id)))) &&
+              sum(same,r=>r.c[field])>bound) return name(parent.c)+' 小于各子组合计，请核对线索。';
+        }
+      }
+    }
+    return '';
+  }
+
   // Value the union, not the sum of partition subtotals. Each entry carries
   // expected units AND money. A count consumes units; a price consumes money.
   // A complete collection snapshot closes that category to new estimates.
   function combine(m,clues,context) {
     const {catalog,config}=context;
-    const inputs=[...clues].filter(c=>c.category!=='4');
+    const universal=!!(context.universal || m?.universal);
+    const inputs=[...clues].filter(c=>universal || c.category!=='4');
     const base=m?.visible || 0;
+    const before=global.Opening.conflict(m,inputs);
+    const narrowed=universal && !before ? restrictBoard(m,inputs) : {m,savings:new Map()};
+    m=narrowed.m;
     const rows=inputs.map(c=>prepare(c,m,context));
     const result={base,rows,net:0,amount:base,hasValue:!!m?.count};
-    result.warning=global.Opening.conflict(m,inputs);
+    result.warning=before || narrowed.warning || (universal && nestedConflict(rows));
     if (result.warning) return result;
     const parts=new Map();
     for (const r of rows) {
@@ -232,7 +298,7 @@
       });
       const required=(m?.tiles || 0)+Math.max(extra,direct-sharedTiles);
       if (required>120) {
-        result.warning='收藏与线索至少占 '+required+' 格，超过 120 格，请核对。';
+        result.warning='棋盘与线索至少占 '+required+' 格，超过 120 格，请核对。';
         return result;
       }
     }
@@ -246,8 +312,9 @@
     }
     // Exact totals take precedence over subsets. Use a fixed order for
     // crossing scopes, independent of which screen was scanned first.
-    const rank=r=>r.estimated ? 2 : r.c.category==='1' ? 0 : 1;
-    priced.sort((a,b)=>rank(a)-rank(b) || b.ids.size-a.ids.size || key(a.c).localeCompare(key(b.c)));
+    const rank=r=>r.estimated ? 2 : universal ? (r.open ? 1 : 0) : r.c.category==='1' ? 0 : 1;
+    priced.sort((a,b)=>rank(a)-rank(b) ||
+      (universal && a.estimated ? a.ids.size-b.ids.size : b.ids.size-a.ids.size) || key(a.c).localeCompare(key(b.c)));
     const included=[];
     for (const r of priced) {
       const {c,pool,ids,b}=r;
@@ -265,10 +332,11 @@
       const count=c.count ?? r.n;
       const sameLots=b.count>0 && b.count===b.maxCount &&
         (count===b.count || c.tiles===b.tiles) && hit.every(e=>e.opening);
-      const from=hit.every(e=>e.opening) ? '收藏' : '已计部分';
+      const from=hit.every(e=>e.opening) ? (universal?'已见物品':'收藏') : '已计部分';
       const model=global.CatalogTabs.modelDistribution(fresh,config);
       let units=0, delta=0;
-      const replace=measure && (whole || c.category==='1' && (b.exhaustive || overlap>r.amount) || sameLots);
+      const replace=measure && (whole || (universal ? hit.every(e=>e.opening) && overlap>r.amount :
+        c.category==='1' && (b.exhaustive || overlap>r.amount)) || sameLots);
       if (replace) {
         // A measured total for the same lots supersedes their opening prior.
         // A downward correction is as meaningful as an upward one.
@@ -281,7 +349,7 @@
         } else if (overlap>0) {
           for (const e of hit) e.value*=r.amount/overlap;
         }
-        r.explanation=(whole ? '全箱金额覆盖已计部分' : '按线索更新收藏')+
+        r.explanation=(whole ? '全箱金额覆盖已计部分' : (universal?'已见货值按线索修正':'按线索更新收藏'))+
           (overlap ? ' · 原计 '+priceText(overlap) : '');
       } else if (!model) {
         r.explanation=hit.length ? '已含在'+from+'中，不重复计入' : '没有新增物品';
@@ -295,7 +363,7 @@
                       : Math.max(0,amount-deduct);
         // Jewellery can occupy a share of a mixed count. Leave its price at
         // zero rather than treating every such item as a non-jewellery item.
-        const avg=sum(fresh,i=>i.type===4 ? 0 : i.price*model.probabilities.get(i.id));
+        const avg=universal ? model.mean : sum(fresh,i=>i.type===4 ? 0 : i.price*model.probabilities.get(i.id));
         delta=units*avg;
         r.explanation=(deduct>epsilon ? '扣'+from+'约 '+format(Math.min(amount,deduct))+unit+' · ' : '')+
           (delta<epsilon ? '无新增' : '约 '+format(units)+' 件 × '+priceText(avg));
@@ -307,7 +375,7 @@
       }
       if (Math.abs(delta)<epsilon) delta=0;
       if (model && delta>0 && !replace) {
-        const pricedPool=r.estimated ? fresh.filter(i=>i.type!==4) : fresh;
+        const pricedPool=r.estimated && !universal ? fresh.filter(i=>i.type!==4) : fresh;
         const share=global.CatalogTabs.modelDistribution(pricedPool,config);
         for (const i of fresh) {
           const n=units*model.probabilities.get(i.id);
@@ -321,9 +389,16 @@
       result.net+=delta;
       result.hasValue=true;
     }
+    for (const r of rows) {
+      const adjustment=narrowed.savings.get(r.c);
+      if (!adjustment) continue;
+      r.delta=(r.delta || 0)+adjustment;
+      r.explanation=[r.explanation,'筛除不符候选 '+(adjustment<0?'−':'＋')+priceText(Math.abs(adjustment))].filter(Boolean).join(' · ');
+      result.net+=adjustment;
+    }
     result.amount=base+result.net;
     result.unpriced=rows.length-priced.length;
-    result.mixed=priced.some(r=>!r.c.category && r.pool.some(i=>i.type===4) && !r.estimated);
+    result.mixed=!universal && priced.some(r=>!r.c.category && r.pool.some(i=>i.type===4) && !r.estimated);
     return result;
   }
 
@@ -332,16 +407,16 @@
     const panel = document.createElement('aside');
     panel.id = 'round-panel';
     panel.setAttribute('aria-label','本局汇总');
-    panel.innerHTML = '<div class="round-head"><h2>本局汇总</h2><button type="button" data-round-clear>清空本局</button></div>'+
+    panel.innerHTML = '<div class="round-head"><h2>本局已知货值</h2><button type="button" data-round-clear>清空本局</button></div>'+
       '<section class="round-result" aria-live="polite" hidden>'+
-        '<div><b>参考合计</b><strong data-round-amount></strong></div>'+
-        '<div class="round-formula"><span>开局收藏<b data-round-base></b></span><span>线索净增<b data-round-net></b></span></div>'+
+        '<div><b>已知合计</b><strong data-round-amount></strong></div>'+
+        '<div class="round-formula"><span>已见物品<b data-round-base></b></span><span>线索净增<b data-round-net></b></span></div>'+
         '<small class="round-alert"></small></section>'+
-      '<div class="round-body"></div><small class="round-note">珠宝留作心算。清空本局会保留结算记录。</small>';
+      '<div class="round-body"></div><small class="round-note">只算已见物品和已读线索。换局请先清空，结算记录保留。</small>';
     const summary = panel.querySelector('.round-result');
     workspace.append(panel);
     const scroll = panel.querySelector('.round-body');
-    const opening = global.Opening.mount(scroll,{catalog,config});
+    const opening = global.Opening.mount(scroll,{catalog,config},draw);
     const body = add(scroll,'div','','round-clues');
     panel.querySelector('[data-round-clear]').onclick = clear;
     function add(parent,tag,text,cls) {
@@ -353,28 +428,30 @@
     }
     const signed=v=>Math.abs(v)<epsilon ? '0 万' : (v>0 ? '＋' : '−')+priceText(Math.abs(v));
     function draw() {
-      const result=combine(opening.current,data.groups.values(),{catalog,config,rounding:form.elements.rounding.value});
+      const result=combine(opening.current,data.groups.values(),{catalog,config,universal:true,rounding:form.elements.rounding.value});
       const {base,net,rows,amount,warning}=result;
       const any=!!opening.current || rows.length>0;
       summary.hidden=!any;
       summary.classList.toggle('is-warning',!!warning);
       summary.querySelector('[data-round-amount]').textContent=warning ? '待核对' :
-        result.hasValue ? '约 '+priceText(amount) : '等待金额';
-      summary.querySelector('[data-round-base]').textContent=opening.current?.count ? priceText(base) : '未读到';
-      summary.querySelector('[data-round-net]').textContent=warning ? '暂不合计' : signed(net);
+        result.hasValue ? ((rows.length || opening.current?.lots.some(g=>g.goods.some(i=>i.price!==g.goods[0].price)))
+          ? '约 ' : '')+priceText(amount) : '—';
+      summary.querySelector('[data-round-base]').textContent=opening.current?.count ? priceText(base) : '—';
+      summary.querySelector('[data-round-net]').textContent=warning ? '暂不合计' : rows.length ? signed(net) : '—';
       const tips=[];
       if (warning) tips.push(warning);
       else {
         if (result.unpriced) tips.push(result.unpriced+' 组待核对，暂未计入。');
         if (rows.some(r=>r.open && r.delta)) tips.push('多解暂取最少件数，可在下方改选。');
-        if (result.mixed) tips.push('跨品类均价或总价可能已含珠宝，别重复加。');
+        if (rows.some(r=>r.estimated && r.delta) || rows.some(r=>r.explanation?.includes('已计部分约')))
+          tips.push('件数、占格和交叉线索按样本估算。');
       }
       summary.querySelector('.round-alert').textContent=tips.join(' ');
       body.replaceChildren();
       if (!rows.length) {
-        add(body,'p',opening.current ? '等待新线索' : '等待收藏和文字线索','round-empty');
+        add(body,'p',opening.current ? '等待新线索' : '等待棋盘和文字线索','round-empty');
         add(body,'small',opening.current ? '打开「已有线索 → 记录」，读到的金额会自动扣重。' :
-          '先露出棋盘，再打开「已有线索 → 记录」。也可以直接导入截图。');
+          '开启自动识别或导入游戏截图。未揭示的位置留空。');
         return;
       }
       const block=add(body,'section','','round-group');
@@ -400,7 +477,7 @@
           if (facts.length) add(item,'div',facts.join(' · '),'round-facts');
           const info=[r.explanation || r.note];
           if (c.mean && r.n && !r.estimated) {
-            const source=r.exactCount ? '收藏' : r.open ? '最少' : c.pick ? '手选' : '按';
+            const source=r.exactCount ? '已见' : r.open ? '最少' : c.pick ? '手选' : '按';
             if (r.explanation===r.note) info.length=0;
             info.unshift(source+' '+r.n+' 件'+(r.explanation?.startsWith('原值') ? '' : ' · '+money(r.amount)));
           }
@@ -424,8 +501,10 @@
     form.elements.rounding.addEventListener('change',draw);
     form.closest('#pane-mean').addEventListener('settlements-updated',draw);
     return {panel,reset(){data.clear();opening.reset();draw();scroll.scrollTop=0;}, ingest(result,automatic) {
-      const update = data.ingest(result,automatic);
-      if (opening.ingest(result.board)) update.changed=true;
+      const changed=opening.ingest(result.board,automatic);
+      // Never ingest the new screen's text into a conflicting board.
+      const update = opening.current?.problem ? {changed:false,newest:false} : data.ingest(result,automatic);
+      if (changed) update.changed=true;
       if (update.changed) draw();
       return update;
     }};

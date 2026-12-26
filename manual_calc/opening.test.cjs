@@ -13,7 +13,7 @@ test('开局仅计三件收藏，另外十件珠宝和未知格不参与计价',
   assert.equal(m.count,3);
   assert.equal(m.complete,true);
   assert.equal(m.tiles,18);
-  assert.equal(Math.round(m.visible/100),20217);
+  assert.equal(Math.round(m.visible/100),20189);
   for(const g of m.lots){
     assert.ok(Math.abs(g.goods.reduce((v,i)=>v+i.p,0)-1)<1e-9);
     assert.ok(Math.abs(g.goods.reduce((v,i)=>v+i.p*i.price,0)-g.mean)<1e-6);
@@ -38,7 +38,7 @@ test('遮挡时只显示完整可见的货，虚线、重叠或重复项不能�
   const m=estimate({covered:true,items:[...opening,...opening,lot(4,1,1,1),
     {...lot(0,0,1,1),partial:true}]},context);
   assert.equal(m.count,3);
-  assert.equal(Math.round(m.visible/100),20217);
+  assert.equal(Math.round(m.visible/100),20189);
   assert.equal(m.complete,false);
   assert.equal(m.tiles,18);
 });
@@ -59,7 +59,7 @@ test('具体物品用标价，带品质时按颜色筛选，无法匹配的轮�
 test('同一格重复读不累加，两个不同轮廓重叠会提示核对',()=>{
   const m=estimate({items:[...opening,...opening]},context);
   assert.equal(m.count,3);
-  assert.equal(Math.round(m.visible/100),20217);
+  assert.equal(Math.round(m.visible/100),20189);
   const bad=estimate({items:[...opening,lot(4,1,1,2)]},context);
   assert.equal(bad.complete,false);
   assert.match(conflict(bad,[]),/同一格/);
@@ -76,7 +76,7 @@ test('收藏数量核对忽略珠宝，遮挡时只校验已知下限',()=>{
   const clipped=estimate({items:opening,covered:true},context);
   assert.equal(conflict(clipped,[col,jewel]),'');
   assert.equal(conflict(clipped,[{...jewel,count:6}]),'');
-  assert.equal(Math.round(m.visible/100),20217);
+  assert.equal(Math.round(m.visible/100),20189);
 });
 
 test('红珠宝和其他品类不抢收藏格位，也不影响完整性',()=>{
@@ -84,5 +84,5 @@ test('红珠宝和其他品类不抢收藏格位，也不影响完整性',()=>{
   assert.equal(m.count,3);
   assert.equal(m.overlap,false);
   assert.equal(m.complete,true);
-  assert.equal(Math.round(m.visible/100),20217);
+  assert.equal(Math.round(m.visible/100),20189);
 });

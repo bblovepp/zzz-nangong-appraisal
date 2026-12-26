@@ -1,13 +1,13 @@
 (function(global) {
   'use strict';
 
-  // Discard non-collections before checking for overlaps or assigning values.
-  function estimate(board, {catalog,config}) {
+  // Universal play uses the entire catalogue. Legacy callers may still request the collection projection.
+  function estimate(board, {catalog,config,universal=false}) {
     const groups = new Map(), used = new Set(), seen = new Set();
     let missing = 0, overlap = false;
     for (const loc of board.items) {
       const {row,col,w,h,kind,rarity,item_id} = loc;
-      if (kind!==1 || loc.partial || !w || !h || row < 0 || col < 0 ||
+      if ((!universal && kind!==1) || loc.partial || !w || !h || row < 0 || col < 0 ||
           row+h>10 || col+w>12 || (board.covered && col+w>10)) continue;
       const cells = Array.from({length:w*h},(_,i)=>(row+Math.floor(i/w))*12+col+i%w);
       const key = [kind,w,h,rarity,item_id].join('/');
@@ -16,7 +16,7 @@
       seen.add(placement);
       if (cells.some(c=>used.has(c))) { overlap=true; continue; }
       if (!groups.has(key)) {
-        const pool = catalog.filter(i=>i.type===kind && i.width===w && i.height===h &&
+        const pool = catalog.filter(i=>(kind==null || i.type===kind) && i.width===w && i.height===h &&
           (rarity==null || i.rarity===rarity) && (!item_id || i.id===item_id));
         const model = global.CatalogTabs.modelDistribution(pool,config);
         if (!model) { missing++; continue; }
@@ -29,8 +29,8 @@
     const lots = [...groups.values()];
     const visible = lots.reduce((s,g)=>s+g.mean*g.places.length,0);
     const count = lots.reduce((n,g)=>n+g.places.length,0);
-    const complete = !board.covered && !missing && !overlap && count>0;
-    return {lots,count,visible,tiles:used.size,missing,overlap,complete};
+    const complete = !universal && !board.covered && !missing && !overlap && count>0;
+    return {lots,count,visible,tiles:used.size,missing,overlap,complete,universal};
   }
 
   function matches(i,c) {
@@ -100,9 +100,10 @@
 
   function conflict(m,clues) {
     if (!m) return '';
+    if (m.problem) return m.problem+'。已保留原盘，核对后手动重读，换局请先清空。';
     if (m.overlap) return '有轮廓占用了同一格，请重新识别。';
     for (const c of clues) {
-      if (c.category==='4') continue;
+      if (!m.universal && c.category==='4') continue;
       const {count,tiles,maxCount,maxTiles,minimum,maximum,exhaustive}=bounds(m,c);
       for (const [seen,limit,reported,unit] of [[count,maxCount,c.count,'件'],[tiles,maxTiles,c.tiles,'格'],
                                                [minimum,maximum,c.total,'原币']]) {
@@ -116,82 +117,277 @@
     return '';
   }
 
-  function mount(host, context) {
-    const {rarities,outlines} = global.CatalogTabs;
-    const names = new Map(outlines);
-    const format = (v,n=2)=>v.toLocaleString('zh-CN',{maximumFractionDigits:n});
-    const wan = v=>format(v/10000);
-    const add = (node,tag,text='',cls='')=>{
-      const el = document.createElement(tag);
-      if(cls) el.className=cls;
+
+  const pos = i => i.row*12+i.col;
+  const rect = i => [i.row,i.col,i.w,i.h].join('/');
+  const label = i => (i.row+1)+' 行 '+(i.col+1)+' 列';
+  const tags = ['kind','rarity','item_id'];
+  const fits = (g,i) => g.width===i.w && g.height===i.h &&
+    (i.kind==null || g.type===i.kind) && (i.rarity==null || g.rarity===i.rarity) &&
+    (!i.item_id || g.id===i.item_id);
+  const covers = (i,h) => i.row<=h.row && i.col<=h.col &&
+    i.row+i.h>h.row && i.col+i.w>h.col;
+  const intersects = (i,j) => i.row<j.row+j.h && j.row<i.row+i.h &&
+    i.col<j.col+j.w && j.col<i.col+i.w;
+  const incompatible = (a,b) => tags.some(k=>a[k]!=null && b[k]!=null && a[k]!==b[k]);
+  const merge = (a,b) => {
+    const r={...a};
+    for (const k of tags) if (b[k]!=null) r[k]=b[k];
+    return r;
+  };
+  const byPos = (a,b) => pos(a)-pos(b);
+  const validPosition = i => Number.isInteger(i.row) && Number.isInteger(i.col) &&
+    i.row>=0 && i.row<10 && i.col>=0 && i.col<12;
+  const validShape = i => Number.isInteger(i.w) && Number.isInteger(i.h) &&
+    i.w>=1 && i.h>=1 && i.row+i.h<=10 && i.col+i.w<=12;
+
+  // Keep evidence by physical position. A record overlay, unchanged frame or
+  // a less informative reveal cannot erase a previously established identity.
+  function tracker(context) {
+    const {catalog}=context;
+    let items=[], hints=[], covered=false, problem='', ignored=new Set(), manual=new Map();
+    const possible = i => catalog.some(g=>fits(g,i));
+    const make = i => ({row:i.row,col:i.col,w:i.w,h:i.h,kind:i.kind??null,
+      rarity:i.rarity??null,item_id:i.item_id??null});
+    function combine(a,b) {
+      if (manual.has(rect(a))) return a;
+      if (incompatible(a,b)) {
+        // A securely identified product is stronger than a class-glyph guess.
+        if (a.item_id && !b.item_id) return a;
+        if (!a.item_id && b.item_id && possible(b) &&
+            (a.rarity==null || a.rarity===b.rarity)) return b;
+        return null;
+      }
+      const joined=merge(a,b);
+      return possible(joined) ? joined : null;
+    }
+    function current() {
+      const valued=items.map(i=>manual.get(rect(i)) || i);
+      const m=estimate({items:valued},{...context,universal:true});
+      const raw=valued.map(i=>({...i,manual:manual.has(rect(i))}));
+      const excluded=raw.filter(i=>!possible(i));
+      return {...m,raw,excluded,hints,covered,problem,ignored:ignored.size};
+    }
+    function ingest(board,automatic=false) {
+      if (!board?.items?.length) return false;
+      const next=items.slice(), marks=hints.slice(), omits=new Set(ignored);
+      const same=JSON.stringify([items,hints,covered,problem,ignored.size]);
+      let issue='';
+      const incoming=board.items.filter(i=>validPosition(i) &&
+        (!board.covered || i.col+(i.partial?1:i.w)<=10));
+      for (const i of incoming) {
+        if (i.partial || !validShape(i)) continue;
+        const fresh=make(i);
+        if (automatic && omits.has(rect(i))) continue;
+        if (!automatic) omits.delete(rect(i));
+        const clash=next.find(a=>intersects(a,i) && rect(a)!==rect(i));
+        if (clash) {issue=label(clash)+' 和 '+label(i)+' 的轮廓重叠'; break;}
+        const at=next.findIndex(a=>rect(a)===rect(i));
+        let merged=at<0 ? fresh : combine(next[at],fresh);
+        if (!merged && at>=0 && !possible(next[at]) && possible(fresh)) merged=fresh;
+        if (!merged && at>=0 && !possible(fresh)) continue;
+        if (!merged) {issue=label(i)+' 的品类或品质发生冲突'; break;}
+        // A hint from a previous frame can narrow a newly revealed rectangle;
+        // prefer a complete item when an old dashed mark is inconsistent.
+        for (let j=marks.length-1;j>=0;j--) if (covers(merged,marks[j])) {
+          merged=combine(merged,marks[j]) || merged;
+          marks.splice(j,1);
+        }
+        if (at<0) next.push(merged);
+        else next[at]=merged;
+      }
+      if (issue) {
+        if (problem===issue) return false;
+        problem=issue;
+        return true; // The incoming frame was not committed, even partially.
+      }
+      for (const i of incoming) {
+        if (!i.partial || (i.kind==null && i.rarity==null)) continue;
+        const hint={row:i.row,col:i.col,kind:i.kind??null,rarity:i.rarity??null};
+        const index=next.findIndex(a=>covers(a,i));
+        if (index>=0) {
+          next[index]=combine(next[index],hint) || next[index];
+        } else {
+          const j=marks.findIndex(a=>pos(a)===pos(i));
+          if (j<0) marks.push(hint);
+          else if (!incompatible(marks[j],hint)) marks[j]=merge(marks[j],hint);
+        }
+      }
+      items=next.sort(byPos);
+      hints=marks.sort(byPos);
+      ignored=omits;
+      covered=!!board.covered;
+      // Only an explicit re-read or a full coherent board clears a conflict.
+      if (!automatic || (!covered && items.length && items.every(a=>
+          incoming.some(b=>!b.partial && rect(a)===rect(b))))) problem='';
+      return same!==JSON.stringify([items,hints,covered,problem,ignored.size]);
+    }
+    function remove(loc) {
+      const id=rect(loc);
+      items=items.filter(a=>rect(a)!==id);
+      manual.delete(id);
+      ignored.add(id);
+      problem='';
+    }
+    function pin(loc,id) {
+      const key=rect(loc), item=items.find(a=>rect(a)===key);
+      if (!item) return false;
+      if (!id) {manual.delete(key);return true;}
+      const found=catalog.find(g=>g.id===id && g.width===item.w && g.height===item.h);
+      if (!found) return false;
+      manual.set(key,{...item,item_id:found.id,kind:found.type,rarity:found.rarity});
+      return true;
+    }
+    function reset() {items=[];hints=[];problem='';covered=false;ignored.clear();manual.clear();}
+    return {ingest,current,reset,remove,pin};
+  }
+
+  function mount(host,context,onEdit) {
+    const {types,rarities}=global.CatalogTabs;
+    const abbr=['音','藏','战','工','珠','日'];
+    const grade=['红','金','紫','蓝','绿'];
+    const state=tracker(context);
+    const add=(parent,tag,text='',cls='')=>{
+      const el=document.createElement(tag);
+      if (cls) el.className=cls;
       el.textContent=text;
-      node.append(el);
+      parent.append(el);
       return el;
     };
-    const card=add(host,'section','','opening');
-    card.hidden=true;
-    let last=null, lastKey='', notice;
-    function lot(parent,g) {
-      const box=add(parent,'details','','opening-lot');
-      const title=add(box,'summary');
-      const shape=g.w+'x'+g.h;
-      const name=(rarities[g.rarity] ? rarities[g.rarity]+' ' : '')+
-        names.get(shape)+' '+g.w+'×'+g.h;
-      const n=g.places.length;
-      add(title,'span',name);
-      add(title,'b',n===1 ? wan(g.mean)+' 万' : format(g.mean/10000,3)+' × '+n+' ≈ '+wan(g.mean*n));
-      add(box,'small',g.places.map(p=>(p.row+1)+'行'+(p.col+1)+'列').join('、')+' · 按左上角定位');
-      const grid=add(box,'div','','opening-goods');
+    const action=(parent,text,cls,onClick)=>{
+      const el=add(parent,'button',text,cls);
+      el.type='button';
+      el.onclick=onClick;
+      return el;
+    };
+    const wan=value=>(value/10000).toLocaleString('zh-CN',{maximumFractionDigits:2})+' 万';
+    const percent=p=>p<.0001 ? '<0.01%' : (p*100).toLocaleString('zh-CN',{maximumFractionDigits:2})+'%';
+    const name=i=>i.name || i.candidates?.[0]?.name || i.id;
+    const desc=i=>[rarities[i.rarity],types[i.kind],i.w ? i.w+'×'+i.h : '局部'].filter(Boolean).join(' · ');
+    const card=add(host,'section','','live-board');
+    let last=null, selected='', listing=false, expanded=false;
+    function edit() {last=state.current();render();onEdit();}
+    function choose(key) {selected=selected===key ? '' : key;expanded=false;render();}
+    function goods(parent,g) {
+      const grid=add(parent,'div','','opening-goods live-goods');
       for (const h of ['候选物品','标价','概率','贡献']) add(grid,'b',h);
-      for (const i of g.goods) {
-        const item=add(grid,'span');
-        const img=add(item,'img');
-        img.src=global.AuctionData.icons[i.id];
+      for (const item of g.goods.slice(0,expanded?undefined:5)) {
+        const p=add(grid,'span');
+        const img=add(p,'img');
+        img.src=global.AuctionData.icons[item.id];
         img.alt='';
-        add(item,'span',i.name);
-        add(grid,'span',wan(i.price));
-        add(grid,'span',i.p<.0001 ? '<0.01%' : format(i.p*100)+'%');
-        add(grid,'span',wan(i.p*i.price));
+        add(p,'span',name(item));
+        add(grid,'span',wan(item.price));
+        add(grid,'span',percent(item.p));
+        add(grid,'span',wan(item.price*item.p));
       }
-      add(box,'small','每款标价 × 条件概率，贡献相加为每件 '+wan(g.mean)+' 万。');
+      if (g.goods.length>5) action(parent,expanded?'收起候选':'查看全部 '+g.goods.length+' 款','plain-link',
+        ()=>{expanded=!expanded;render();});
+      if (g.goods.length>1) add(parent,'small','同条件下各款标价 × 估计概率，相加约 '+wan(g.mean)+'。');
     }
-    function render(m) {
-      const expanded=card.querySelector('.opening-all')?.open ?? true;
-      card.hidden=false;
+    function detail(parent,loc,g) {
+      const el=add(parent,'section','','live-detail');
+      const head=add(el,'div','','live-row');
+      add(head,'b',label(loc)+' · '+desc(loc));
+      const close=action(head,'×','round-remove',()=>choose(rect(loc)));
+      close.setAttribute('aria-label','关闭格子详情');
+      if (g) {
+        const line=add(el,'div','','live-row');
+        add(line,'span',loc.manual?'手动指定':loc.item_id?'图标匹配':g.goods.length===1?'目录唯一':'轮廓估价');
+        add(line,'b',(g.goods.length>1?'约 ':'')+wan(g.mean),'live-price');
+        goods(el,g);
+      } else add(el,'small','与目录不符，当前没有计入。','warn');
+      const actions=add(el,'div','','correct-lot');
+      const list=add(actions,'select');
+      list.setAttribute('aria-label','更正此位置的物品');
+      list.add(new Option(loc.manual?'恢复自动识别':'手动指定同尺寸物品',''));
+      const candidates=context.catalog.filter(i=>i.width===loc.w && i.height===loc.h)
+        .sort((a,b)=>Number(fits(b,loc))-Number(fits(a,loc)) || b.price-a.price);
+      for (const i of candidates) list.add(new Option(grade[i.rarity]+' · '+name(i)+' · '+wan(i.price),i.id));
+      if (loc.manual) list.value=loc.item_id;
+      list.onchange=()=>{state.pin(loc,list.value);edit();};
+      action(actions,'忽略此物品','ignore-lot',()=>{state.remove(loc);selected='';edit();});
+    }
+    function render() {
+      const m=last;
       card.replaceChildren();
-      notice=add(card,'small','','warn');
-      const details=add(card,'details','','opening-all');
-      details.open=expanded;
-      add(details,'summary','收藏明细 · '+m.count+' 件占 '+m.tiles+' 格');
-      for (const g of m.lots) lot(details,g);
+      const header=add(card,'div','','live-row live-title');
+      add(header,'b','已见棋盘');
+      add(header,'span',m ? m.count+' 件 · '+m.tiles+' 格计价' : '12 × 10');
+      const plane=add(card,'div','','board-grid');
+      plane.setAttribute('aria-label','富豪场已知棋盘，点选实线物品查看估价');
+      const byCell=new Map();
+      for (const g of m?.lots || []) for (const place of g.places) byCell.set(pos(place),g);
+      const selectedLot=m?.raw.find(i=>rect(i)===selected);
+      if (!selectedLot) selected='';
+      function locate(el,i) {
+        el.style.gridColumn=(i.col+1)+' / span '+(i.w||1);
+        el.style.gridRow=(i.row+1)+' / span '+(i.h||1);
+      }
+      for (const i of m?.raw || []) {
+        const g=byCell.get(pos(i));
+        const title=label(i)+' · '+desc(i)+(g?' · '+wan(g.mean):' · 待核对');
+        const cell=action(plane,'','grid-lot tile-'+(i.rarity??'plain'),()=>choose(rect(i)));
+        cell.dataset.cell=String(pos(i));
+        cell.setAttribute('aria-label',title);
+        cell.title=title;
+        cell.setAttribute('aria-pressed',String(selected===rect(i)));
+        locate(cell,i);
+        if (!g) {cell.textContent='!';cell.classList.add('tile-invalid');}
+        else if (i.item_id) {
+          const img=add(cell,'img');
+          img.src=global.AuctionData.icons[i.item_id];
+          img.alt=name(g.goods[0]);
+        } else {
+          add(cell,'b',i.kind==null ? grade[i.rarity] || '?' :
+            (i.w>1 && i.h>1 && i.w>=3 ? types[i.kind] : abbr[i.kind]));
+          if (i.h>1 && i.w>1) add(cell,'span',(g.goods.length>1?'≈':'')+wan(g.mean).replace(' ',''));
+        }
+        if (i.manual) cell.classList.add('tile-pinned');
+      }
+      for (const i of m?.hints || []) {
+        const cell=add(plane,'span',abbr[i.kind] || grade[i.rarity] || '?','grid-hint tile-'+(i.rarity??'plain'));
+        cell.title=label(i)+' · '+desc(i)+'，轮廓未完整，暂不计价';
+        locate(cell,i);
+      }
+      if (!m?.raw.length && !m?.hints.length) add(plane,'span','等待棋盘画面','grid-prompt');
+      const foot=add(card,'div','','live-row board-legend');
+      const locked=m?.lots.reduce((a,g)=>a+(g.goods.every(i=>i.price===g.goods[0].price)?g.places.length:0),0)||0;
+      add(foot,'span',m?.count ? '定价 '+locked+' 件 · 估价 '+(m.count-locked)+' 件' : '实线计价，虚线只标位置');
+      if (m?.raw.length) {
+        const toggle=action(foot,listing?'收起明细':'逐件明细','plain-link',()=>{listing=!listing;render();});
+        toggle.setAttribute('aria-expanded',String(listing));
+      }
+      const notes=[];
+      if (m?.covered) notes.push('记录挡住右侧，保留已读到的物品。');
+      if (m?.hints.length) notes.push(m.hints.length+' 个虚线格未单独计价。');
+      if (m?.excluded.length) notes.push(m.excluded.length+' 件与目录不符，点叹号核对。');
+      if (m?.ignored) notes.push('已忽略 '+m.ignored+' 件，手动识别可恢复。');
+      if (notes.length) add(card,'small',notes.join(' '),m.excluded.length?'warn':'');
+      if (selectedLot) detail(card,selectedLot,byCell.get(pos(selectedLot)));
+      if (listing) {
+        const list=add(card,'div','','live-list');
+        for (const i of m?.raw || []) {
+          const g=byCell.get(pos(i));
+          const el=action(list,'','live-row',()=>choose(rect(i)));
+          el.title=label(i)+' · '+desc(i);
+          add(el,'span',(i.row+1)+','+(i.col+1)+'　'+(i.item_id && g ? name(g.goods[0]) : desc(i)));
+          add(el,'b',g ? (g.goods.length>1?'≈ ':'')+wan(g.mean) : '未计');
+        }
+      }
     }
+    render();
     return {
       get current(){return last;},
-      ingest(board) {
-        if (!board) return false;
-        const items=board.items.filter(i=>i.kind===1);
-        if (!items.length) return false;
-        const key=JSON.stringify([board.covered,items]);
-        const full=last?.complete;
-        if (full && board.covered) {
-          notice.textContent='记录遮挡右侧，沿用上次完整盘面。';
-          return false;
-        }
-        if (key===lastKey) {
-          if (full) notice.textContent='';
-          return false;
-        }
-        const m=estimate(board,context);
-        last=m;
-        lastKey=key;
-        render(m);
-        if (board.covered) notice.textContent='记录遮住右侧，先算可见的完整收藏。';
-        else if (m.missing) notice.textContent=m.missing+' 件与目录不符，仅计入匹配的收藏。';
+      ingest(board,automatic) {
+        if (!state.ingest(board,automatic)) return false;
+        last=state.current();
+        render();
         return true;
       },
-      reset(){last=null;lastKey='';card.hidden=true;card.replaceChildren();}
+      reset(){state.reset();last=null;selected='';listing=false;expanded=false;render();}
     };
   }
-  global.Opening = {estimate,mount,conflict,bounds,matches,condition};
+  global.Opening = {estimate,mount,conflict,bounds,matches,condition,tracker};
   if (typeof module!=='undefined' && module.exports) module.exports=global.Opening;
 })(globalThis);

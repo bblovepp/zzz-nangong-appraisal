@@ -8,7 +8,7 @@
 py -3.13 manual_calc/build_manual.py
 ```
 
-双击生成的 `dist/南宫羽富豪场估价计算器.html` 即可手动查价。页面内嵌图标、物品目录和权重，无需启动服务器。
+双击生成的 `dist/富豪场通用估价计算器.html` 即可手动查价。页面内嵌图标、物品目录和权重，无需启动服务器。
 
 ## Windows 版
 
@@ -24,7 +24,7 @@ py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe -m PyInstaller --noconfirm assistant_app/assistant.spec
 ```
 
-生成的 `dist/南宫羽估价助手.exe` 已内嵌页面。运行时会在当前用户的本地应用数据目录保存页面缓存、最近三条识别记录和确认保存的结算。
+生成的 `dist/富豪场通用估价计算器.exe` 已内嵌页面。运行时会在当前用户的本地应用数据目录保存页面缓存、最近三条识别记录和确认保存的结算。
 
 ## 安卓版
 
@@ -40,7 +40,7 @@ py -3.13 android/build_android.py
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s assistant_app
-node --test manual_calc/round.test.cjs manual_calc/combinations.test.cjs manual_calc/opening.test.cjs
+node --test manual_calc/round.test.cjs manual_calc/combinations.test.cjs manual_calc/opening.test.cjs manual_calc/universal.test.cjs
 ```
 
 物品目录、图标和权重已经随仓库提供。只有需要复算公开样本时才运行 `py -3.13 manual_calc/refresh_samples.py`。脚本联网读取指定提交的数据，校验哈希后重新生成 `manual_calc/rich-data.json`。

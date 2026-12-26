@@ -79,7 +79,7 @@
     const {asOf,qualityCounts,qualityBoards,itemBoards,itemCount,alpha} = global.AuctionData.config;
     const total = qualityCounts.reduce((a,b) => a+b,0);
     document.querySelector('[data-quality-source]').textContent =
-      '更新于 ' + asOf + '。12 月 6 至 8 日的 ' + qualityBoards + ' 盘富豪场共 ' + total + ' 件，按件统计各品质占比。' +
+      '核对于 ' + asOf + '。12 月 6 至 8 日、12 至 17 日合计 ' + qualityBoards + ' 盘富豪场共 ' + total + ' 件，按件统计各品质占比。' +
       qualityCounts.map((n,i) => qualities[i] + ' ' + (100*n/total).toFixed(2) + '%').join('，') +
       '。样本包含不同角色，单件占比与一局至少出一件的概率不同。';
     document.querySelector('[data-item-source]').textContent =

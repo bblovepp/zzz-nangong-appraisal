@@ -7,7 +7,7 @@ from tempfile import NamedTemporaryFile
 import webbrowser
 
 
-HTML_NAME = "南宫羽富豪场估价计算器.html"
+HTML_NAME = "富豪场通用估价计算器.html"
 
 
 def calculator_page():
@@ -23,7 +23,7 @@ def calculator_page():
     data = bundled.read_bytes()
     if portable.is_file() and portable.read_bytes() == data:
         return portable
-    cache = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "南宫羽估价计算器"
+    cache = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "富豪场通用估价计算器"
     cache.mkdir(parents=True, exist_ok=True)
     page = cache / HTML_NAME
     if not page.is_file() or page.read_bytes() != data:

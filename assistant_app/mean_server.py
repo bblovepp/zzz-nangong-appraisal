@@ -40,7 +40,7 @@ def recent_messages(*groups):
 
 class MeanHistory:
     def __init__(self):
-        directory = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "南宫羽估价计算器"
+        directory = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "富豪场通用估价计算器"
         self.path = directory / "ocr-history.sqlite3"
         self.lock = Lock()
         self.cached = []
@@ -276,6 +276,8 @@ class MeanHandler(BaseHTTPRequestHandler):
         self.server.last_seen = time.monotonic()
         try:
             if route == "ocr/clear":
+                # A new round may start with the same shape and record text.
+                self.server.watch_board = self.server.watch_signature = None
                 self.server.last_failed_capture = None
                 try:
                     self.server.history.clear()
@@ -305,8 +307,8 @@ class MeanHandler(BaseHTTPRequestHandler):
                     self.json_reply(200,read_settlement(frame))
                     return
                 signature = record_signature(frame)
-                from opening import read_opening
-                board = read_opening(frame, signature is not None)
+                from opening import read_board
+                board = read_board(frame, signature is not None)
                 if watching and (signature is None or signature == self.server.watch_signature):
                     self.server.watch_signature = signature
                     if board and board != self.server.watch_board:
@@ -327,7 +329,7 @@ class MeanHandler(BaseHTTPRequestHandler):
                 if not watching:
                     self.server.last_failed_capture = None
                 if route in ("ocr/watch","ocr/capture") and (
-                        (not result["candidates"] and not board and not (watching and result.get("facts"))) or latest_unread):
+                        (not result["candidates"] and not board and not result.get("facts")) or latest_unread):
                     result["message"] = f"已截取《绝区零》{frame.width}×{frame.height}。{result['message']}"
                     result["preview"] = capture_preview(frame)
                     result["original"] = self.server.keep_failed_capture(frame)

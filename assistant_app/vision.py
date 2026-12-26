@@ -162,9 +162,22 @@ def _groups(hsv):
 
 
 def _classify_icon(zone):
+    kind, score = _glyph(zone, 145)
+    if kind is not None:
+        return kind, score
+    # Keep the fallback stricter than the primary pass. Do not convert
+    # uncertain line art into a category on the basis of its colour.
+    votes = [_glyph(zone, t) for t in (155, 150, 135)]
+    kind, score = max(votes, key=lambda pair: pair[1])
+    if score >= .88 and all(v in (None, kind) for v, _ in votes):
+        return kind, score
+    return None, 0.0
+
+
+def _glyph(zone, threshold):
     cy, cx = (k // 2 for k in zone.shape[:2])
     hsv = zone[cy - 39:cy + 39, cx - 39:cx + 39]
-    mask = np.uint8((hsv[..., 1] < 60) & (hsv[..., 2] > 145))
+    mask = np.uint8((hsv[..., 1] < 60) & (hsv[..., 2] > threshold))
     _, labels, stat, _ = cv2.connectedComponentsWithStats(mask, connectivity=4)
     h, w = mask.shape
     inner = [(i, a) for i, (x, y, bw, bh, a) in enumerate(stat[1:], start=1)

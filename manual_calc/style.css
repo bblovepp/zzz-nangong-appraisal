@@ -230,3 +230,63 @@ main:has(#workspace.has-round),body:has(#workspace.has-round) .mast-inner{max-wi
   #summary .summary-goods{grid-column:2;grid-row:1 / span 6;align-self:start}
   img.item-art{height:calc(var(--art-height) * .9)}
 }
+
+/* Full board in physical row/column order. Empty cells have no labels. */
+@media (min-width:981px){
+  #workspace.has-round{grid-template-columns:minmax(0,1fr) clamp(334px,29vw,402px)}
+}
+.live-board{padding:10px 0 8px;font-size:13px;border-bottom:1px solid var(--line)}
+.live-row{display:flex;align-items:center;justify-content:space-between;gap:7px}
+.live-title{margin:0 0 7px}.live-title b{font-size:15px}.live-title span,.board-legend{color:var(--muted);font-size:12px}
+.board-grid{
+  position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));
+  grid-template-rows:repeat(10,minmax(0,1fr));width:100%;max-width:365px;aspect-ratio:1.2;margin:auto;
+  border:1px solid #bdcdc1;border-radius:8px;overflow:hidden;
+  background-color:#f9fbf7;background-size:calc(100% / 12) 10%;
+  background-image:linear-gradient(to right,transparent calc(100% - 1px),#dce5dc 0),
+    linear-gradient(to bottom,transparent calc(100% - 1px),#dce5dc 0);
+}
+.grid-lot,.grid-hint{
+  font-size:12px;font-weight:600;line-height:1.16;min-width:0;min-height:0;padding:0;margin:1px;
+  border:1px solid var(--edge);border-radius:4px;background:var(--paper);color:var(--print);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;overflow:hidden
+}
+.grid-lot b{font-size:12px;font-weight:650}.grid-lot span{font-size:11px;font-weight:500;white-space:nowrap;letter-spacing:-.02em}
+.grid-lot:hover,.grid-lot:focus-visible,.grid-lot[aria-pressed=true]{outline:2px solid #144b3d;outline-offset:-2px;color:var(--print);border-color:transparent}
+.grid-lot img{display:block;width:100%;height:100%;min-height:0;object-fit:contain}
+.tile-plain{--paper:#e3ece7;--edge:#99b0a5;--print:#26463b}
+.tile-0{--paper:#ffdad6;--edge:#cc756e;--print:#8b271d}
+.tile-1{--paper:#ffe8ab;--edge:#cb9d36;--print:#755009}
+.tile-2{--paper:#ebddfb;--edge:#b696d7;--print:#643797}
+.tile-3{--paper:#d3e7fc;--edge:#85afd5;--print:#17517d}
+.tile-4{--paper:#d7f3da;--edge:#86b393;--print:#1c643b}
+.tile-invalid{--paper:#ffeed7;--edge:#c46c34;--print:var(--warn)}
+.grid-hint{border-style:dashed;background:color-mix(in srgb,var(--paper) 40%,white);cursor:help}
+.grid-prompt{grid-area:4/2/8/12;place-self:center;line-height:2.3;background:#f9fbf7;color:var(--muted);padding:0 14px}
+.board-legend{margin-top:6px;min-height:24px}
+.plain-link{font-size:12px;color:var(--green);border:0;background:none;font-weight:650;padding:2px 0}.plain-link:hover{text-decoration:underline}
+.live-board small{display:block;font-size:12px;color:var(--muted);margin-top:4px}.live-board small.warn{color:var(--warn)}
+.live-detail,.live-list{background:var(--surface);padding:9px;margin-top:7px;border:1px solid var(--line);border-radius:8px}
+.live-price{color:var(--green);font-size:15px}.live-detail .live-row{margin-bottom:5px}
+.live-goods{grid-template-columns:minmax(64px,1fr) auto auto auto;line-height:1.4;gap:4px;word-break:normal}
+.live-goods span:first-of-type{min-width:0}.live-goods>:nth-child(4n+1){overflow-wrap:anywhere}
+.live-goods>:not(:nth-child(4n+1)){white-space:nowrap}.live-goods img{flex-shrink:0}
+.correct-lot{margin-top:8px;display:flex;gap:6px;align-items:center}
+.correct-lot select{min-width:0;flex:1;height:30px;padding:3px;font-size:12px}
+.ignore-lot{color:var(--warn);font-size:12px;padding:5px 7px;white-space:nowrap}
+.live-list{padding:2px 6px;max-height:235px;overflow:auto}
+.live-list button{width:100%;border:0;border-radius:0;font-size:12px;padding:6px 2px;text-align:left}
+.live-list button+button{border-top:1px solid var(--line)}.live-list button:hover{background:var(--pale)}
+.live-list b{white-space:nowrap;color:var(--green)}
+@media (max-width:980px){
+  .live-board{max-width:430px;margin:auto}
+  #round-panel{max-height:73vh}
+}
+@media (max-height:800px) and (min-width:981px){
+  .board-grid{max-width:294px}.round-note{padding-block:6px}.round-head{padding-block:9px}
+  .round-result{padding-block:6px}
+}
+@media (max-width:400px){
+  .live-detail{padding:6px}.live-goods{font-size:11px}.live-goods img{display:none}
+  .round-body{padding-inline:10px}.live-goods{gap:3px}.grid-lot b{font-size:10px}
+}

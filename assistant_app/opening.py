@@ -29,7 +29,7 @@ def board_crop(frame):
     return frame.resize(SIZE, Image.Resampling.BILINEAR, box=box)
 
 
-def read_opening(frame, record_open=False):
+def _scan(frame, record_open=False):
     crop = board_crop(frame)
     if crop is None:
         return None
@@ -42,15 +42,57 @@ def read_opening(frame, record_open=False):
             np.mean(pixels[:, 1097:1103].min(axis=1) < 60) < .04 and
             np.mean(pixels[:, 1080:1100] > 80) > .85)
         scene = analyze_frame(crop, (0, 0, *SIZE), icons_dir=ICONS)
-    items = []
-    for item in scene["items"]:
-        # Only complete collections contribute to the opening subtotal.
-        if item["partial"] or item["kind"] != 1:
-            continue
-        if covered and item["col"] + item["w"] > 10:
-            continue
-        items.append({key: item[key] for key in
-                      ("row", "col", "w", "h", "kind", "rarity", "item_id")})
-    if not items:
+    return bool(covered), scene["items"]
+
+
+def _auction_visible(frame):
+    """Reject result dialogs and dimmed boards behind other game menus."""
+    w, h = frame.size
+    if abs(w / h - 1.2) <= .024:
+        return True  # explicitly cropped 12 x 10 grid
+    scale = min(w / 3840, h / 2160)
+    x, y = (w - 3840*scale)/2, (h - 2160*scale)/2
+    def sample(left, top, right, bottom):
+        return frame.crop(tuple(round(v) for v in (x+left*scale, y+top*scale,
+                                                    x+right*scale, y+bottom*scale)))
+    # The metal panel above the board and the bright range label remain
+    # visible when the journal opens. They both darken at settlement.
+    panel = np.asarray(sample(520, 280, 880, 448).convert("L"))
+    values = np.asarray(sample(930, 265, 1750, 410).convert("L"))
+    return (panel.size > 0 and values.size > 0 and
+            np.median(panel) >= 90 and np.mean(values > 185) > .055)
+
+
+def read_board(frame, record_open=False, *, check_screen=True):
+    """One observation, without assuming any agent-specific reveal powers."""
+    if check_screen and not _auction_visible(frame):
         return None
-    return {"covered": bool(covered), "items": items}
+    scanned = _scan(frame, record_open)
+    if not scanned:
+        return None
+    covered, detections = scanned
+    items = []
+    for item in detections:
+        # A clue panel masks part of column eleven and all of column twelve.
+        # For dashed cells keep the position and attributes, never infer size.
+        if item["col"] + (item["w"] or 1) > (10 if covered else 12):
+            continue
+        if item["partial"] and item["kind"] is None and item["rarity"] is None:
+            continue
+        entry = {key: item[key] for key in
+                 ("row", "col", "w", "h", "kind", "rarity", "item_id", "partial")}
+        entry["partial"] = bool(entry["partial"])
+        if entry["partial"]:
+            entry["w"] = entry["h"] = entry["item_id"] = None
+        items.append(entry)
+    return {"covered": covered, "items": items} if items else None
+
+
+def read_opening(frame, record_open=False):
+    """Compatibility projection for callers using only Nangong's collections."""
+    board = read_board(frame, record_open, check_screen=False)
+    if board:
+        items = [dict(i) for i in board["items"] if not i["partial"] and i["kind"] == 1]
+        if items:
+            return {"covered": board["covered"], "items": items}
+    return None
