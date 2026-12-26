@@ -1,8 +1,12 @@
 from unittest import TestCase
 from unittest.mock import patch
 
+import cv2
+import numpy as np
 from PIL import Image
+
 from opening import read_board
+from vision import _classify_icon, _soft_glyph, glyphs
 
 
 def cell(col, kind, rarity=None, *, partial=False):
@@ -31,3 +35,37 @@ class UniversalBoardTests(TestCase):
             full = read_board(im)
             self.assertEqual(len(full['items']), 10)
             self.assertFalse(full['covered'])
+
+    def test_audio_shape_across_sizes_without_binary_threshold(self):
+        # Synthetic low-contrast marks exercise the shape pass without shipping
+        # game screenshots. Solid, adjacent, unlabelled rims must stay untyped.
+        rgb = np.zeros((1000, 1200, 3), np.uint8)
+        rgb.reshape(10, 100, 12, 100, 3)[:, 5:-5, :, 5:-5] = 23
+        for col, row, w, h, labelled in [(2, 2, 2, 3, True), (9, 7, 2, 2, True),
+                                         (0, 5, 2, 1, True), (4, 2, 2, 3, False)]:
+            x, y = col * 100, row * 100
+            tile = rgb[y:y+h*100, x:x+w*100]
+            tile[4:-4, 4:-4] = (255, 220, 0)
+            tile[10:-10, 10:-10] = (137, 112, 12)
+            if labelled:
+                # Match the fractional alignment of a downsampled board.
+                x, y = w*50 - 30, h*50 - 32
+                region = tile[y:y+62, x:x+62]
+                mask = cv2.resize(glyphs()[0], (62, 62), interpolation=cv2.INTER_LINEAR)[..., None]
+                region[:] = region * (1-mask) + 142 * mask
+        with Image.fromarray(rgb) as image:
+            result = read_board(image)
+        self.assertEqual([(i["col"], i["row"], i["w"], i["h"], i["kind"], i["rarity"])
+                          for i in result["items"]],
+                         [(2, 2, 2, 3, 0, 1), (4, 2, 2, 3, None, 1),
+                          (0, 5, 2, 1, 0, 1), (9, 7, 2, 2, 0, 1)])
+        self.assertTrue(all(i["item_id"] is None for i in result["items"]))
+
+    def test_soft_glyph_rejects_empty_noise_and_conflicting_votes(self):
+        empty = np.full((78, 78, 3), (23, 240, 155), np.uint8)
+        self.assertEqual(_soft_glyph(empty), (None, 0.0))
+        noise = np.random.default_rng(17).integers(0, 256, empty.shape, dtype=np.uint8)
+        self.assertEqual(_soft_glyph(noise), (None, 0.0))
+        with patch("vision._glyph", side_effect=[(None, 0), (1, .81), (None, 0), (None, 0)]), \
+             patch("vision._soft_glyph", return_value=(0, .95)):
+            self.assertEqual(_classify_icon(empty), (None, 0.0))

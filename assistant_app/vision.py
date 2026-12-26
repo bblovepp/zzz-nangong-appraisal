@@ -162,21 +162,45 @@ def _groups(hsv):
 
 
 def _classify_icon(zone):
-    kind, score = _glyph(zone, 145)
+    cy, cx = (k // 2 for k in zone.shape[:2])
+    patch = zone[cy - 39:cy + 39, cx - 39:cx + 39]
+    kind, score = _glyph(patch, 145)
     if kind is not None:
         return kind, score
     # Keep the fallback stricter than the primary pass. Do not convert
     # uncertain line art into a category on the basis of its colour.
-    votes = [_glyph(zone, t) for t in (155, 150, 135)]
+    votes = [_glyph(patch, t) for t in (155, 150, 135)]
     kind, score = max(votes, key=lambda pair: pair[1])
     if score >= .88 and all(v in (None, kind) for v, _ in votes):
+        return kind, score
+    # A gradient or shadow can shift the binary mask's bounding box, especially
+    # on the folded-page icon. Check the full, unthresholded shape in place.
+    kind, score = _soft_glyph(patch)
+    if kind is not None and all(v in (None, kind) for v, _ in votes):
         return kind, score
     return None, 0.0
 
 
-def _glyph(zone, threshold):
-    cy, cx = (k // 2 for k in zone.shape[:2])
-    hsv = zone[cy - 39:cy + 39, cx - 39:cx + 39]
+def _soft_glyph(hsv):
+    # min(R,G,B) suppresses saturated fills but preserves the grey glyph.
+    # Its size is fixed across lots. Allow small shifts around the centre
+    # without fitting the template to arbitrary product art or blank rims.
+    ink = hsv[..., 2].astype(np.float32) * (1 - hsv[..., 1].astype(np.float32) / 255)
+    if ink.std() < 8:
+        return None, 0.0
+    # The 24 px templates correspond to marks spanning about 62 px (page)
+    # or 69 px (wide triangle) in the 78 px crop of the normalised board.
+    for side in (30, 27):
+        patch = cv2.resize(ink, (side, side), interpolation=cv2.INTER_AREA)
+        scores = [float(cv2.matchTemplate(patch, g, cv2.TM_CCOEFF_NORMED).max())
+                  for g in glyphs()]
+        best, second = sorted(range(len(scores)), key=scores.__getitem__, reverse=True)[:2]
+        if scores[best] >= .86 and scores[best] - scores[second] >= .18:
+            return best, round(scores[best], 3)
+    return None, 0.0
+
+
+def _glyph(hsv, threshold):
     mask = np.uint8((hsv[..., 1] < 60) & (hsv[..., 2] > threshold))
     _, labels, stat, _ = cv2.connectedComponentsWithStats(mask, connectivity=4)
     h, w = mask.shape
