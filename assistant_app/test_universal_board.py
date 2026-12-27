@@ -7,7 +7,7 @@ from PIL import Image
 
 from art_match import _resolve_art
 from opening import _round_status, read_board
-from vision import _classify_icon, _soft_glyph, _solid, glyphs
+from vision import _classify_icon, _dashed, _groups, _rarity, _soft_glyph, _solid, glyphs
 
 
 def cell(col, kind, rarity=None, *, partial=False):
@@ -34,6 +34,52 @@ class UniversalBoardTests(TestCase):
         self.assertTrue(_solid(hsv))
         v[-10:-4, 30:50] = 100
         self.assertFalse(_solid(hsv))
+
+    def test_partial_needs_repeated_dashes_not_a_fragment_of_a_large_outline(self):
+        zone = np.zeros((100, 100, 3), np.uint8)
+        v = zone[..., 2]
+        v[:] = 50
+        # Upper-left cell of a dimmed 2x3, with only two intact sides.
+        v[4:10, :] = 108
+        v[:, 4:10] = 108
+        self.assertFalse(_solid(zone))
+        self.assertFalse(_dashed(zone))
+        # A category icon cut off in the centre is insufficient too.
+        v[35:65, 85:] = 170
+        self.assertFalse(_dashed(zone))
+        v[:] = 50
+        for side in (v, v[::-1], v.T):
+            for x in range(3, 96, 21):
+                side[4:10, x:x+14] = 108
+        self.assertFalse(_solid(zone))
+        self.assertTrue(_dashed(zone))
+        self.assertFalse(_dashed(np.vstack([zone, zone])))
+
+    def test_dimmed_board_preserves_interiors_and_real_dividing_lines(self):
+        hsv = np.zeros((1000, 1200, 3), np.uint8)
+        hsv[..., 2] = 19
+        # A dimmed blue 2x3 beside a green 3x2 and a grey 2x2.
+        for row, col, w, h, hue, sat, fill, grade in (
+                (0, 0, 2, 3, 115, 149, 49, 3), (0, 2, 3, 2, 73, 102, 40, 4),
+                (0, 5, 2, 2, 0, 0, 54, None)):
+            zone = hsv[row*100:(row+h)*100, col*100:(col+w)*100]
+            zone[4:-4, 4:-4] = [hue, sat, fill+44]
+            zone[10:-10, 10:-10] = [hue, sat, fill]
+            zone[10:-10, 98:103, 2] = fill-5
+            self.assertEqual(_rarity(zone), grade)
+            self.assertTrue(_solid(zone))
+        self.assertEqual(sorted(map(len, _groups(hsv))), [4, 6, 6])
+
+    def test_dimmed_glyph_with_even_rim_keeps_its_outline(self):
+        hsv = np.zeros((100, 100, 3), np.uint8)
+        v = hsv[..., 2]
+        v[4:-4, 4:-4] = 97
+        v[10:-10, 10:-10] = 53
+        v[-18:-13, 30:70] = 166
+        self.assertTrue(_solid(hsv))
+        v[-10:-4, 30:70] = 53
+        self.assertFalse(_solid(hsv))
+        self.assertFalse(_dashed(hsv))
 
     def test_ignore_dimmed_dialog(self):
         with patch('opening.analyze_frame') as analyze:

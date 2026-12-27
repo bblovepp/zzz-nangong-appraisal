@@ -141,6 +141,48 @@
   const validShape = i => Number.isInteger(i.w) && Number.isInteger(i.h) &&
     i.w>=1 && i.h>=1 && i.row+i.h<=10 && i.col+i.w<=12;
 
+  // A dashed cell is a tentative top-left corner. The overlay may hide two
+  // columns, but it is never a wall. Keep the scanner's evidence untouched.
+  function fitHints(m,pools) {
+    const blocks=[...m.raw,...m.hints.map(h=>({...h,w:1,h:1}))];
+    const entries=m.hints.map((h,k)=>{
+      const others=blocks.filter(b=>pos(b)!==pos(h));
+      const shapes=new Map();
+      for (const i of pools[k]) {
+        const key=i.width+'×'+i.height;
+        if (!shapes.has(key)) {
+          const r={...h,w:i.width,h:i.height};
+          shapes.set(key,validShape(r) && !others.some(b=>intersects(r,b)) ? r : null);
+        }
+      }
+      const options=[...shapes.values()].filter(Boolean);
+      const limits=[];
+      for (const [dr,dc,side] of [[0,1,'右侧'],[1,0,'下方']]) {
+        const next={row:h.row+dr,col:h.col+dc};
+        const wall=others.find(b=>covers(b,next));
+        if (!validPosition(next)) limits.push(side+'到边界');
+        else if (wall) limits.push(side+'被'+(global.CatalogTabs.types[wall.kind] || '其他物品')+'挡住');
+      }
+      return {options,limits};
+    });
+    // Two rectangles can intersect away from both anchors. Eliminate a
+    // size only if no non-overlapping size remains at a neighbouring anchor.
+    let changed;
+    do {
+      changed=false;
+      for (const a of entries) for (const b of entries) {
+        if (a===b || !a.options.length || !b.options.length) continue;
+        const kept=a.options.filter(r=>b.options.some(s=>!intersects(r,s)));
+        if (kept.length===a.options.length) continue;
+        if (!kept.length) return null; // inconsistent observations, don't guess
+        a.options=kept;
+        a.limits.push('需避开相邻虚线的轮廓');
+        changed=true;
+      }
+    } while (changed);
+    return entries;
+  }
+
   // Keep evidence by physical position. A record overlay, unchanged frame or
   // a less informative reveal cannot erase a previously established identity.
   function tracker(context) {
@@ -265,7 +307,13 @@
     const percent=p=>p<.0001 ? '<0.01%' : (p*100).toLocaleString('zh-CN',{maximumFractionDigits:2})+'%';
     const name=i=>i.name || i.candidates?.[0]?.name || i.id;
     const desc=i=>[rarities[i.rarity],types[i.kind],i.w ? i.w+'×'+i.h : '局部'].filter(Boolean).join(' · ');
+    const describe=(loc,g)=>{
+      if (!loc.inferredOutline) return desc(loc);
+      const one=key=>g.goods.every(i=>i[key]===g.goods[0][key]) ? g.goods[0][key] : null;
+      return desc({...loc,kind:one('type'),rarity:one('rarity')})+' · 推断';
+    };
     const card=add(host,'section','','live-board');
+    let paused=false;
     let last=null, preview=null, selected='', listing=false, expanded=false;
     function edit() {last=state.current();onEdit();}
     function choose(key) {selected=selected===key ? '' : key;expanded=false;render();}
@@ -294,17 +342,19 @@
     function detail(parent,loc,g) {
       const el=add(parent,'section','','live-detail');
       const head=add(el,'div','','live-row');
-      add(head,'b',label(loc)+' · '+desc(loc));
+      add(head,'b',label(loc)+' · '+describe(loc,g));
       const close=action(head,'×','round-remove',()=>choose(rect(loc)));
       close.setAttribute('aria-label','关闭格子详情');
       if (g) {
         const line=add(el,'div','','live-row');
-        add(line,'span',loc.manual?'手动指定':loc.item_id?'图标匹配':
+        add(line,'span',loc.inferredOutline?'虚线推断':loc.manual?'手动指定':loc.item_id?'图标匹配':
           g.reasons?.length?'线索筛选':g.goods.length===1?'目录唯一':'轮廓估价');
         add(line,'b',(g.goods.length>1?'约 ':'')+wan(g.mean),'live-price');
+        if (g.geometry) add(el,'small',g.geometry,'live-filter');
         if (g.reasons?.length) add(el,'small',filteredTypes(g),'live-filter');
         goods(el,g);
       } else add(el,'small','与目录不符，当前没有计入。','warn');
+      if (loc.inferredOutline) return;
       const actions=add(el,'div','','correct-lot');
       const list=add(actions,'select');
       list.setAttribute('aria-label','更正此位置的物品');
@@ -323,7 +373,7 @@
       add(header,'b','已见棋盘');
       add(header,'span',m ? m.count+' 件 · '+m.tiles+' 格计价' : '12 × 10');
       const plane=add(card,'div','','board-grid');
-      plane.setAttribute('aria-label','富豪场已知棋盘，点选实线物品查看估价');
+      plane.setAttribute('aria-label','富豪场已知棋盘，点选计价物品查看明细，斜纹为推断轮廓');
       const byCell=new Map();
       for (const g of m?.lots || []) for (const place of g.places) byCell.set(pos(place),g);
       const selectedLot=m?.raw.find(i=>rect(i)===selected);
@@ -334,8 +384,8 @@
       }
       for (const i of m?.raw || []) {
         const g=byCell.get(pos(i));
-        const title=label(i)+' · '+desc(i)+(g?' · '+wan(g.mean):' · 待核对')+
-          (g?.reasons?.length ? '\n'+filteredTypes(g) : '');
+        const title=label(i)+' · '+describe(i,g)+(g?' · '+wan(g.mean):' · 待核对')+
+          (g?.geometry ? '\n'+g.geometry : '')+(g?.reasons?.length ? '\n'+filteredTypes(g) : '');
         const cell=action(plane,'','grid-lot tile-'+(i.rarity??'plain'),()=>choose(rect(i)));
         cell.dataset.cell=String(pos(i));
         cell.setAttribute('aria-label',title);
@@ -348,26 +398,39 @@
           img.src=global.AuctionData.icons[i.item_id];
           img.alt=name(g.goods[0]);
         } else {
-          const inferred=i.kind==null && g.reasons?.length && g.goods.every(v=>v.type===g.goods[0].type);
+          const inferred=i.kind==null && (g.geometry || g.reasons?.length) && g.goods.every(v=>v.type===g.goods[0].type);
           const guessed=i.w>=3 ? types[g.goods[0].type].slice(0,2)+'（推）' : abbr[g.goods[0].type]+'?';
           add(cell,'b',inferred ? guessed : i.kind==null ? grade[i.rarity] || '?' :
             (i.w>1 && i.h>1 && i.w>=3 ? types[i.kind] : abbr[i.kind]));
           if (i.h>1 && i.w>1) add(cell,'span',(g.goods.length>1?'≈':'')+wan(g.mean).replace(' ',''));
         }
+        if (i.inferredOutline) cell.classList.add('tile-inferred');
         if (i.manual) cell.classList.add('tile-pinned');
       }
       for (const i of m?.hints || []) {
         const cell=add(plane,'span',abbr[i.kind] || grade[i.rarity] || '?','grid-hint tile-'+(i.rarity??'plain'));
-        cell.title=label(i)+' · '+desc(i)+'，仅用于核对件数，不单独计价';
+        const sizes=i.sizes?.length ? ' · 可放 '+i.sizes.join('、') :
+          i.sizes ? ' · 暂无匹配轮廓，请核对' : '';
+        cell.title=label(i)+' · '+desc(i)+sizes+'，未单独计价';
+        cell.setAttribute('aria-label',cell.title);
         locate(cell,i);
       }
       if (!m?.raw.length && !m?.hints.length) add(plane,'span','等待棋盘画面','grid-prompt');
       const foot=add(card,'div','','live-row board-legend');
       const locked=m?.lots.reduce((a,g)=>a+(g.goods.every(i=>i.price===g.goods[0].price)?g.places.length:0),0)||0;
-      add(foot,'span',m?.count ? '定价 '+locked+' 件 · 估价 '+(m.count-locked)+' 件' : '实线计价，虚线核对件数');
+      add(foot,'span',m?.count ? '定价 '+locked+' 件 · 估价 '+(m.count-locked)+' 件' : '虚线尺寸未定，暂不单独计价');
       if (m?.raw.length) {
         const toggle=action(foot,listing?'收起明细':'逐件明细','plain-link',()=>{listing=!listing;render();});
         toggle.setAttribute('aria-expanded',String(listing));
+      }
+      if (m?.inferredCount || paused) {
+        const row=add(card,'div','','live-row inferred-row');
+        const text=paused ? '本局已暂停虚线推断' : '斜纹为虚线推断，已计入 '+m.inferredCount+' 件';
+        add(row,'span',text);
+        action(row,paused?'恢复推断':'暂停推断','plain-link',()=>{
+          paused=!paused;
+          edit();
+        });
       }
       const notes=[];
       if (m?.covered) notes.push('记录挡住右侧，保留已读到的物品。');
@@ -381,15 +444,15 @@
         for (const i of m?.raw || []) {
           const g=byCell.get(pos(i));
           const el=action(list,'','live-row',()=>choose(rect(i)));
-          el.title=label(i)+' · '+desc(i);
-          add(el,'span',(i.row+1)+','+(i.col+1)+'　'+(i.item_id && g ? name(g.goods[0]) : desc(i)));
+          el.title=label(i)+' · '+describe(i,g);
+          add(el,'span',(i.row+1)+','+(i.col+1)+'　'+(i.item_id && g ? name(g.goods[0]) : describe(i,g)));
           add(el,'b',g ? (g.goods.length>1?'≈ ':'')+wan(g.mean) : '未计');
         }
       }
     }
     render();
     return {
-      get current(){return last;},
+      get current(){return paused && last ? {...last,skipInference:true} : last;},
       // Keep inferred exclusions out of the tracker. Removing the clue
       // must restore the original probabilities, even in an open detail.
       preview(board) {
@@ -401,9 +464,9 @@
         last=state.current();
         return true;
       },
-      reset(){state.reset();last=preview=null;selected='';listing=false;expanded=false;render();}
+      reset(){state.reset();last=preview=null;paused=false;selected='';listing=false;expanded=false;render();}
     };
   }
-  global.Opening = {estimate,mount,conflict,bounds,matches,condition,tracker};
+  global.Opening = {estimate,mount,conflict,bounds,matches,condition,tracker,fitHints};
   if (typeof module!=='undefined' && module.exports) module.exports=global.Opening;
 })(globalThis);

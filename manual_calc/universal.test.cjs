@@ -570,3 +570,115 @@ test('轮廓候选同时受数量、总占格和整类标记限制，已标品�
   assert.match(r.rows[0].explanation,/虚线 1 件/);
   assert.doesNotMatch(r.rows[0].explanation,/约 [\d.]+ 件 ×/);
 });
+
+test('右边界和下方音像卡住一格红，按已齐日用排除后估算珠宝，原始识别可恢复',()=>{
+  const s=tracker(ctx),h=dash(3,11,null,0),audio=cell(4,11,0,1,1,2);
+  const calc=(revealed=[0,5],clues=[])=>combine(s.current(),clues,{...ctx,revealed});
+  s.ingest({items:[cell(0,0,5,1),h,dash(0,11,null,1)]},true);
+  assert.equal(calc().board.count,1);
+  s.ingest({items:[audio]},true);
+  const plain=calc([]),r=calc(),red=r.board.lots.find(g=>g.geometry);
+  assert.deepEqual([r.board.count,r.board.tiles,r.board.hints.length,r.board.inferredCount],[3,4,1,1]);
+  assert.deepEqual(r.board.hints[0].sizes.sort(),['1×1','1×2']);
+  assert.deepEqual([red.row,red.col,red.w,red.h],[3,11,1,1]);
+  assert.match(red.geometry,/右侧到边界.*下方被音像文件挡住/);
+  assert.deepEqual(red.goods.map(i=>i.id),['Z_016','Z_036']);
+  assert.deepEqual(plain.board.lots.find(g=>g.geometry).goods.map(i=>i.type).sort(),[4,4,5,5]);
+  assert.equal(plain.focus.parts.find(p=>p.type===4).count,null);
+  const jewels=r.focus.parts.find(p=>p.type===4);
+  assert.deepEqual([jewels.count,jewels.tiles,jewels.inferred],[1,1,1]);
+  near(jewels.amount,(1500000*13+1100000*11)/24);
+  near(r.amount,s.current().visible+jewels.amount);
+  assert.equal(s.current().hints.length,2);
+  assert.equal(s.current().raw.length,2);
+  s.ingest({items:[h,audio,h],covered:false},true);
+  near(calc().amount,r.amount);
+  s.remove(audio);
+  assert.equal(calc().board.hints.length,2);
+  assert.equal(calc().board.inferredCount,0);
+  s.reset();
+  assert.equal(calc().hasValue,false);
+});
+
+test('红色推断和件数、占格、总价相交只算一次，实物揭晓后替代推断',()=>{
+  const s=tracker(ctx),mark=dash(9,11,null,0),actual=catalog.find(i=>i.id==='Z_016');
+  s.ingest({items:[cell(0,0,5,1),mark]});
+  const grade={...open,quality:'0',count:1,tiles:1};
+  const total={...open,category:'4',total:actual.price};
+  for (const cs of [[grade,total],[total,grade]]) {
+    const r=combine(s.current(),cs,{...ctx,revealed:[5]});
+    assert.ok(!r.warning);
+    assert.equal(r.rows.find(t=>t.c===grade).delta,0);
+    near(r.amount,s.current().visible+actual.price);
+    assert.equal(r.focus.parts.find(p=>p.type===4).count,1);
+  }
+  s.ingest({items:[exact(actual,9,11)]},true);
+  s.ingest({items:[mark]},true);
+  const r=run(s,[grade,total]);
+  assert.deepEqual([r.board.count,r.board.tiles,r.board.hints.length,r.net],[2,2,0,0]);
+  assert.equal(r.board.lots.some(g=>g.geometry),false);
+  near(r.amount,s.current().visible);
+});
+
+test('相邻虚线互相限制，金工业只能横放两格，上方金只剩一格',()=>{
+  const a=dash(8,11,null,1),b=dash(9,10,3,1);
+  for (const items of [[a,b],[b,a]]) {
+    const s=tracker(ctx);
+    s.ingest({items});
+    const r=run(s,[{...open,quality:'1',count:2,tiles:3}]);
+    assert.ok(!r.warning);
+    assert.deepEqual(r.board.raw.map(i=>[i.row,i.col,i.w,i.h]),[[8,11,1,1],[9,10,2,1]]);
+    assert.equal(r.board.hints.length,0);
+    assert.equal(r.board.tiles,3);
+    assert.equal(r.net,0);
+    const part=r.focus.parts.find(p=>p.type===3);
+    assert.equal(part.count,1);
+    near(part.amount,global.CatalogTabs.modelDistribution(catalog.filter(i=>
+      i.type===3 && i.rarity===1 && i.width===2 && i.height===1),config).mean);
+    assert.equal(combine({...s.current(),skipInference:true},[],ctx).hasValue,false);
+    assert.equal(s.current().hints.length,2);
+  }
+});
+
+test('实线或虚线卡住右下方才收窄尺寸，左上邻居、记录遮挡和无解位置不补价',()=>{
+  const s=tracker(ctx);
+  s.ingest({items:[cell(1,0),cell(0,1),dash(1,1,null,1)]});
+  assert.equal(run(s).board.inferredCount,0);
+  s.ingest({items:[dash(1,2,null,2),dash(2,1,null,3)]});
+  const r=run(s);
+  assert.equal(r.board.inferredCount,1);
+  assert.equal(r.board.hints.length,2);
+  assert.equal(r.board.lots.find(g=>g.geometry).goods.every(i=>i.rarity===1 && i.width*i.height===1),true);
+  s.reset();
+  s.ingest({covered:true,items:[dash(9,9,null,1)]});
+  assert.equal(run(s).hasValue,false);
+  s.reset();
+  s.ingest({items:[dash(9,11,3,1)]}); // 金工业最窄为两列
+  assert.equal(run(s).hasValue,false);
+  assert.equal(run(s).board.hints.length,1);
+});
+
+test('按已知总格数为其他虚线留位置，移除线索恢复多种轮廓',()=>{
+  const s=tracker(ctx);
+  s.ingest({items:[dash(0,0,null,1),dash(3,3,null,1)]});
+  assert.equal(run(s).hasValue,false);
+  const r=run(s,[{...open,quality:'1',tiles:2}]);
+  assert.deepEqual([r.board.count,r.board.tiles,r.net],[2,2,0]);
+  assert.equal(run(s).board.hints.length,2);
+  const one=run(s,[{...open,quality:'1',tiles:3}]);
+  assert.equal(one.board.count,0);
+  assert.ok(one.net>0);
+});
+
+test('六金中被卡住的战术金转入棋盘后，战术总价与金色件数不会重复计价',()=>{
+  const {s}=goldBoard();
+  s.ingest({items:[cell(1,0,4,2,1,2)]},true);
+  const clues=[sixGold,equipmentTotal],r=run(s,clues);
+  const paused=combine({...s.current(),skipInference:true},clues,ctx);
+  assert.equal(r.board.inferredCount,1);
+  assert.equal(r.rows.find(t=>t.c===sixGold).delta,0);
+  assert.equal(r.focus.parts.find(t=>t.type===2).amount,equipmentTotal.total);
+  near(r.amount,paused.amount);
+  assert.ok(r.base>paused.base);
+  near(r.net-paused.net,paused.base-r.base);
+});

@@ -240,7 +240,7 @@
   const sum = (a,f) => a.reduce((s,v)=>s+f(v),0);
 
   // The tracker keeps one mark per position and removes it as soon as
-  // a real rectangle covers it. A mark never establishes a size or a price.
+  // a real rectangle covers it. Only still-unresolved marks reach this step.
   function marked(h,c) {
     return !c.shape && (!c.category || h.kind===+c.category) &&
       (!c.quality || h.rarity===+c.quality);
@@ -286,7 +286,8 @@
     }
     const pool=context.catalog.filter(i=>global.Opening.matches(i,c));
     const ids=new Set(pool.map(i=>i.id));
-    return {c,b,marks,pool,ids,exactCount,...r};
+    const hasInferred=m?.lots.some(g=>g.geometry && g.goods.every(i=>ids.has(i.id)));
+    return {c,b,marks,pool,ids,exactCount,hasInferred,...r};
   }
 
   // Mandatory overlap comes from the observed board and fully contained
@@ -334,6 +335,76 @@
     return {shown,identified};
   }
 
+  function exclusionReasons(types,{shown,identified}) {
+    const reasons=[];
+    for (const [ids,label] of [[shown,'轮廓已齐'],[identified,'品类已标']]) {
+      const names=types.filter(t=>ids.has(t) && (ids===shown || !shown.has(t))).map(t=>categories[t].slice(0,2));
+      if (names.length) reasons.push('排除'+names.join('、')+'（'+label+'）');
+    }
+    return reasons;
+  }
+
+  // Only the derived board promotes marks to priced rectangles. A subsequent
+  // scan, edit or clue removal always starts again from the raw observations.
+  function inferOutlines(m,evidence,clues,{catalog,config}) {
+    if (!m?.hints?.length || !m.raw || m.skipInference) return m;
+    const excluded=new Set([...evidence.shown,...evidence.identified]);
+    const bounds=clues.filter(c=>c.count!=null || c.tiles!=null || c.total!=null)
+      .map(c=>({c,b:global.Opening.bounds(m,c),n:marksIn(m,c).length}));
+    const sources=m.hints.map(h=>{
+      const all=catalog.filter(i=>(h.kind==null || i.type===h.kind) &&
+        (h.rarity==null || i.rarity===h.rarity));
+      let pool=all.filter(i=>h.kind!=null || !excluded.has(i.type));
+      const constraints=[];
+      for (const {c,b,n} of bounds) {
+        // Reserve at least one cell per other mark that certainly belongs
+        // to this scope. Never assume that all unused cells belong to h.
+        const others=n-Number(marked(h,c));
+        const accepts=i=>!global.Opening.matches(i,c) ||
+          ((c.count==null || b.count+others+1<=c.count) &&
+           (c.tiles==null || b.tiles+others+cells(i)<=c.tiles) &&
+           (c.total==null || b.minimum+i.price<=c.total));
+        const next=pool.filter(accepts);
+        if (next.length<pool.length) constraints.push({c,accepts});
+        pool=next;
+      }
+      return {all,pool,constraints};
+    });
+    const placements=global.Opening.fitHints(m,sources.map(s=>s.pool));
+    if (!placements) return m;
+    const board={...m,lots:m.lots.slice(),raw:m.raw.slice(),hints:[],inferredCount:0};
+    for (const [k,h] of m.hints.entries()) {
+      const {options,limits}=placements[k];
+      const {all,pool,constraints}=sources[k];
+      const loc=options.length===1 ? options[0] : null;
+      const same=i=>i.width===loc.w && i.height===loc.h;
+      const choices=loc && pool.filter(same);
+      const model=loc && global.CatalogTabs.modelDistribution(choices,config);
+      if (!model) {
+        board.hints.push({...h,sizes:options.map(r=>r.w+'×'+r.h)});
+        continue;
+      }
+      const original=all.filter(same);
+      const removed=[...new Set(original.filter(i=>h.kind==null && excluded.has(i.type)).map(i=>i.type))];
+      const goods=choices.map(i=>({...i,p:model.probabilities.get(i.id)})).sort((a,b)=>b.p-a.p);
+      const size=loc.w+'×'+loc.h;
+      const reasons=exclusionReasons(removed,evidence);
+      for (const {c,accepts} of constraints) {
+        if (original.some(i=>!accepts(i) && !removed.includes(i.type))) reasons.push(name(c)+'线索限制');
+        else if (!limits.length) limits.push('结合'+name(c)+'线索');
+      }
+      const geometry=['以虚线格为左上角',...new Set(limits),'可放的目录轮廓只剩 '+size].join('，')+'。';
+      board.lots.push({...loc,goods,mean:model.mean,places:[{row:h.row,col:h.col}],geometry,
+        originalCount:original.length,reasons});
+      board.raw.push({...loc,inferredOutline:true});
+      board.inferredCount++;
+      board.visible+=model.mean;
+      board.count++;
+      board.tiles+=loc.w*loc.h;
+    }
+    return board;
+  }
+
   function filterOutlines(m,{shown,identified},config) {
     if (!m?.count || (!shown.size && !identified.size)) return {m};
     const excluded=new Set([...shown,...identified]);
@@ -351,11 +422,7 @@
         return {m,warning:'第 '+(p.row+1)+' 行 '+(p.col+1)+' 列的候选品类都被排除了，请核对轮廓或取消品类标记。'};
       }
       const goods=choices.map(i=>({...i,p:model.probabilities.get(i.id)}));
-      const reasons=[];
-      for (const [ids,label] of [[shown,'轮廓已齐'],[identified,'品类已标']]) {
-        const names=removed.filter(t=>ids.has(t) && (ids===shown || !shown.has(t))).map(t=>categories[t].slice(0,2));
-        if (names.length) reasons.push('排除'+names.join('、')+'（'+label+'）');
-      }
+      const reasons=exclusionReasons(removed,{shown,identified});
       lots.push({...g,goods,mean:model.mean,reasons,originalCount:g.goods.length});
     }
     return {m:{...m,lots,visible:sum(lots,g=>g.mean*g.places.length)}};
@@ -437,12 +504,17 @@
     const {shown,identified}=evidence;
     const filtered=filterOutlines(m,evidence,config);
     m=filtered.m;
+    let before=global.Opening.conflict(m,inputs) || filtered.warning;
+    if (universal && !before) {
+      m=inferOutlines(m,evidence,inputs,context);
+      if (m?.inferredCount) before=global.Opening.conflict(m,inputs);
+    }
     const base=m?.visible || 0;
-    const before=global.Opening.conflict(m,inputs) || filtered.warning;
     const narrowed=universal && !before ? restrictBoard(m,inputs) : {m,savings:new Map()};
     m=narrowed.m;
     const rows=inputs.map(c=>prepare(c,m,context));
     const result={base,rows,net:0,amount:base,hasValue:!!m?.count,shown,identified};
+    if (m?.inferredCount) result.board=m; // leave the pause control available on conflict
     result.warning=before || narrowed.warning || (universal && nestedConflict(rows));
     if (result.warning) {
       // Keep correction controls available if the marks conflict.
@@ -516,7 +588,7 @@
     const facts=[];
     if (covered) {
       const n=r.b.count+covered;
-      facts.push('实线 '+r.b.count+' 件 ＋ 虚线 '+covered+' 件 ＝ '+n+' 件'+(n===r.c.count?'，已齐':''));
+      facts.push((r.hasInferred?'已计':'实线')+' '+r.b.count+' 件 ＋ 虚线 '+covered+' 件 ＝ '+n+' 件'+(n===r.c.count?'，已齐':''));
       for (const [t,k] of paid) {
         const source=name(t.c)+(t.c.total!=null?'总价':t.c.mean?.mode==='full'?'均价估值':'估值');
         facts.push('虚线 '+k+' 件已含在'+source+'中');
@@ -689,7 +761,7 @@
       const visible=sum(lots,g=>g.mean*g.places.length);
       const seen=sum(lots,g=>g.places.length);
       const tiles=sum(lots,g=>g.w*g.h*g.places.length);
-      const inferred=sum(lots,g=>g.kind==null ? g.places.length : 0);
+      const inferred=sum(lots,g=>g.kind==null || g.geometry ? g.places.length : 0);
       const entry={type,label:categories[type],seen,tiles,inferred,visible,count:null,amount:null,estimated:false,clues:evidence.length};
       if (!seen && !evidence.length) return entry;
       const group=evidence.find(r=>!r.c.shape && !r.c.quality && r.c.category===String(type));
@@ -866,7 +938,7 @@
       summary.querySelector('[data-round-amount]').textContent=warning ? '待核对' :
         result.hasValue ? ((rows.length || result.board?.lots.some(g=>g.goods.some(i=>i.price!==g.goods[0].price)))
           ? '约 ' : '')+priceText(amount) : '—';
-      summary.querySelector('[data-round-base]').textContent=opening.current?.count ? priceText(base) : '—';
+      summary.querySelector('[data-round-base]').textContent=(result.board || opening.current)?.count ? priceText(base) : '—';
       summary.querySelector('[data-round-net]').textContent=warning ? '暂不合计' : rows.length ? signed(net) : '—';
       const tips=[];
       if (warning) tips.push(warning);

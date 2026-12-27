@@ -134,14 +134,17 @@ def _gap(value, row, col):
     darkest = lines[:, a - 4:a + 5].min(axis=1)
     left = lines[:, a - 12:a - 9].mean(axis=1)
     right = lines[:, a + 10:a + 13].mean(axis=1)
-    return np.mean((darkest < 60) | (darkest < np.minimum(left, right) - 25))
+    # A reveal can dim the entire fill below 60. A real separator stays
+    # darker than the fill on both sides, even on a dimmed blue/green lot.
+    fill = np.minimum(left, right)
+    return np.mean((darkest < np.clip(.7 * fill, 26, 60)) | (darkest < fill - 25))
 
 
 def _groups(hsv):
     value = hsv[:, :, 2]
     cells = hsv.reshape(ROWS, CELL, COLS, CELL, 3)[:, 12:88:3, :, 12:88:3]
-    coloured = (cells[..., 1] > 70) & (cells[..., 2] > 42)
-    occupied = (np.mean(coloured, axis=(1, 3)) > .25) | (np.median(cells[..., 2], axis=(1, 3)) > 75)
+    coloured = (cells[..., 1] > 70) & (cells[..., 2] > 32)
+    occupied = (np.mean(coloured, axis=(1, 3)) > .25) | (np.median(cells[..., 2], axis=(1, 3)) > 47)
     nodes = {tuple(p) for p in np.argwhere(occupied)}
     edges = {p: [] for p in nodes}
     for r, c in nodes:
@@ -231,7 +234,7 @@ def _rarity(zone):
     # Vote exclusively along the inner rim and require a dominant fill colour.
     edges = np.concatenate((zone[11:15, 12:-12].reshape(-1, 3), zone[-15:-11, 12:-12].reshape(-1, 3),
                             zone[12:-12, 11:15].reshape(-1, 3), zone[12:-12, -15:-11].reshape(-1, 3)))
-    saturated = (edges[:, 1] > 65) & (edges[:, 2] > 45)
+    saturated = (edges[:, 1] > 65) & (edges[:, 2] > 32)
     if saturated.mean() < .38:
         return None
     hues = edges[saturated, 0]
@@ -240,22 +243,50 @@ def _rarity(zone):
     return int(np.argmax(counts)) if counts.max() >= .7 * len(bins) else None
 
 
-def _solid(zone):
+def _edge_contrasts(zone):
     v = zone[..., 2].astype(np.float32)
-    # Contrast with nearby fill is measured along each side. A dashed frame has
-    # repeated missing segments; a game overlay can hide one side of an outline.
-    coverage = []
-    continuous = []
     for edge in (v, v[::-1], v.T, v.T[::-1]):
         band = edge[2:10, 12:-12].max(axis=0)
         fill = np.median(edge[13:18, 12:-12], axis=0)
         contrast = band - fill
         cutoff = max(16, .55 * float(np.percentile(contrast, 80)))
+        yield contrast, cutoff, band
+
+
+def _solid(zone):
+    coverage = []
+    continuous = []
+    bands = []
+    for contrast, cutoff, band in _edge_contrasts(zone):
+        bands.append(band)
         coverage.append(float(np.mean(contrast > cutoff)))
         continuous.append(float(np.mean(contrast > 16)))
     # A bright glyph close to one edge can raise the fill sample there.
     # Require a continuous rim even on that side, and three strong sides.
-    return min(coverage) >= .84 or (min(continuous) >= .94 and sorted(coverage)[1] >= .92)
+    if min(coverage) >= .84:
+        return True
+    if sorted(coverage)[1] < .92:
+        return False
+    if min(continuous) >= .94:
+        return True
+    # A bright glyph can obscure the inner sample of a dimmed outline.
+    # The rim itself must still be unbroken and as bright as its other sides.
+    rim = np.concatenate(bands)
+    return min(coverage) > .35 and np.percentile(rim, 2) > .82 * np.median(rim)
+
+
+def _dashed(zone):
+    # A dimmed large outline may split into single cells during a reveal.
+    # Its corners have continuous or missing edges. A genuine hint has
+    # repeated strokes and gaps on at least three sides of a single cell.
+    if zone.shape[:2] != (CELL, CELL):
+        return False
+    sides = 0
+    for contrast, cutoff, _ in _edge_contrasts(zone):
+        stroke = contrast > cutoff
+        if .28 <= stroke.mean() <= .88 and np.count_nonzero(stroke[1:] != stroke[:-1]) >= 4:
+            sides += 1
+    return sides >= 3
 
 
 def analyze_frame(image: Image.Image, board_rect=None, *, icons_dir=None):
@@ -306,7 +337,7 @@ def analyze_frame(image: Image.Image, board_rect=None, *, icons_dir=None):
                 item_id, kind, confidence = art
                 solid = True
         partial = not solid
-        if partial and kind is None and item_id is None and (rarity is None or (cols, rows) != (1, 1)):
+        if partial and ((kind is None and rarity is None) or not _dashed(zone)):
             continue
         entries.append({"col": c, "row": r, "w": cols if solid else None, "h": rows if solid else None,
                         "kind": kind, "rarity": rarity, "item_id": item_id, "confidence": confidence,
