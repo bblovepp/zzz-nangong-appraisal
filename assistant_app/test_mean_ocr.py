@@ -59,6 +59,50 @@ class MeanClueTests(unittest.TestCase):
         self.assertEqual([c["value"] for c in conflict["candidates"]], ["610384.62"])
         self.assertFalse(parse_mean_text("抢拍线索：随机选择4件藏品的平均单件价值为592,700。"))
 
+    def test_wrapped_mean_recovers_clipped_public_label_without_losing_other_clues(self):
+        first = [line(20, "共线索：所有占格恰好为6格的臧品，其平均单件价值为"),
+                 line(33, "96,678.57。"),
+                 line(65, "个人线索：显示珠宝饰品类藏品的轮廓。"),
+                 line(90, "竞拍线索：所有C级藏品的总数量为7件。"),
+                 line(115, "公共线索：所有C级藏品的总价值为19,400。")]
+        second = [line(20, "公共线索：所有占相恰好为6相的品，其平均单件价值为"), *first[1:]]
+        result = read_layout([first, second])
+        mean, = result["candidates"]
+        self.assertTrue(mean["text"].startswith("公共线索:"))
+        self.assertEqual((mean["shape"], mean["value"], mean["precision"]), ("a6", "96678.57", 2))
+        self.assertEqual(result["latestIndex"], 0)
+        self.assertEqual(result["revealed"], ["4"])
+        self.assertEqual([(f["kind"], f["value"]) for f in result["facts"]],
+                         [("count", 7), ("total", 19400)])
+
+    def test_clipped_label_still_requires_matching_complete_readings(self):
+        header = "共线索：所有占格恰好为6格的藏品，其平均单件价值为"
+        first = [line(20, header), line(33, "96,678.57。")]
+        parsed, = parse_mean_text("0" + header + "96,678.57。")
+        self.assertTrue(parsed["text"].startswith("公共线索:"))
+        for other in ([], [first[0], line(33, "96,678.51。")],
+                      [line(20, header.replace("6格", "4格")), first[1]],
+                      [line(20, header.replace("单件", "单")), first[1]]):
+            self.assertFalse(read_layout([first, other])["candidates"])
+        for prefix in ("共线索：随机选择3件", "随机选择3件共线索："):
+            self.assertFalse(parse_mean_text(prefix + "A级藏品的平均单件价值为96,678.57。"))
+
+    def test_small_journal_reread_still_requires_agreement(self):
+        image = Image.new("RGB", (1280, 720))
+        initial = [line(285, "竞拍线索：所有C级藏品的总数0为7件。", x=747, height=18),
+                   line(330, "公共线索：所有C级藏品的总价值为19,4。", x=747, height=18)]
+        frames = [(image, (0, 0, 1280, 720))] * 2
+        def enlarged(n):
+            return [line(773, f"竞拍线索：所有C级藏品的总数量为{n}件。", x=64, height=76),
+                    line(963, "公共线索：所有C级藏品的总价值为19,400。", x=64, height=76)]
+        for n, expected in ((7, [7, 19400]), (1, [19400])):
+            passes = [([initial, initial], ""), ([enlarged(7), enlarged(n)], "")]
+            with patch("mean_ocr._readings", return_value=frames), \
+                 patch("mean_ocr.recognize_frames", side_effect=passes):
+                result = read_mean_clues(image)
+            self.assertEqual([f["value"] for f in result["facts"]], expected)
+            self.assertFalse(result["candidates"])
+
     def test_wrapped_one_cell_mean_and_collection_keep_their_own_prices(self):
         public = "公共线索：所有占格恰好为1格的臧品，其平均单件价值为"
         upper = [line(20, public), line(33, "78,945.83。")]

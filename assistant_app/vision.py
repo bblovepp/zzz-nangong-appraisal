@@ -319,12 +319,23 @@ def analyze_frame(image: Image.Image, board_rect=None, *, icons_dir=None):
     norm = _sample_board(rgb, box)
     hsv = cv2.cvtColor(norm, cv2.COLOR_RGB2HSV)
     entries = []
-    for component in _groups(hsv):
+    groups = list(_groups(hsv))
+    occupied = {cell for group in groups for cell in group}
+    for component in groups:
         cells = np.asarray(component)
         r, c = map(int, cells.min(axis=0))
         rows, cols = map(int, cells.max(axis=0) - (r, c) + 1)
-        if (cols, rows) not in SHAPES or rows * cols != len(component):
-            continue  # Overlap / occlusion: do not invent a decomposition.
+        if (cols, rows) not in SHAPES:
+            continue
+        hollow = rows * cols != len(component)
+        if hollow:
+            # Dark artwork (e.g. the inside of 松烟釜) can look like empty
+            # cells. Only retry a complete perimeter with unclaimed holes.
+            missing = {(y, x) for y in range(r, r + rows)
+                       for x in range(c, c + cols)}.difference(component)
+            if (icons_dir is None or missing & occupied or
+                    any(y in (r, r + rows - 1) or x in (c, c + cols - 1) for y, x in missing)):
+                continue
         zone = hsv[r * CELL:(r + rows) * CELL, c * CELL:(c + cols) * CELL]
         rarity = _rarity(zone)
         kind, confidence = _classify_icon(zone)
@@ -336,6 +347,9 @@ def analyze_frame(image: Image.Image, board_rect=None, *, icons_dir=None):
             if art:
                 item_id, kind, confidence = art
                 solid = True
+        # A rim, category glyph or ambiguous art is insufficient to fill gaps.
+        if hollow and item_id is None:
+            continue
         partial = not solid
         if partial and ((kind is None and rarity is None) or not _dashed(zone)):
             continue

@@ -59,6 +59,9 @@ _VARIANTS.update(str.maketrans({"﹐": ",", "、": ","}))
 def _clean(text):
     text = "".join(unicodedata.normalize("NFKC", text).translate(_VARIANTS).split())
     text = re.sub(r"[zsabc](?=级)", lambda m: m[0].upper(), text)
+    # Windows OCR can drop the initial 公 next to the journal icon.
+    # Only repair the anchored label; scope, metric and amount must still agree.
+    text = re.sub(r"^[○●0]?共线索(?=[:·.])", "公共线索", text)
     text = text.replace("单亻牛价值", "单件价值")
     text = text.replace("平均单恽价值", "平均单件价值")
     text = re.sub(r"((?:公共|个人|私密|竞拍|抢拍|枪拍)线索)[·.]", r"\1:", text)
@@ -606,6 +609,23 @@ def _reread_purchase_cards(image, joined):
     return [_project_lines(lines, view, box) for lines, view in zip(readings, views)]
 
 
+def _reread_small_record(image, left):
+    # At 720p the quantity label can look like 总数0 and adjacent zeros in
+    # a total can fuse. Enlarge just the journal text, without guessing digits.
+    w, h = image.size
+    if not (450 <= h < 1080 and abs(w/h - 16/9) < .035 and .54*w < left < .65*w):
+        return []
+    box = (round(left - .012*w), round(.142*h), round(.947*w), round(.916*h))
+    column = image.crop(box).convert("RGB")
+    size = (round(column.width * 3040/h), round(column.height * 3040/h))
+    views = [ImageOps.invert(ch.resize(size, Image.Resampling.LANCZOS))
+             for ch in (column.getchannel("R"), column.convert("L"))]
+    readings, error = recognize_frames(views, with_layout=True)
+    if error:
+        return []
+    return [_project_lines(lines, view, box) for lines, view in zip(readings, views)]
+
+
 def _reread_record_amounts(image, texts, left, confirmed):
     # A bold decimal point next to 0 can look like ℃ in Chinese Windows OCR.
     # Re-read the line as a whole so each vote confirms both scope and price.
@@ -661,6 +681,8 @@ def read_mean_clues(image: Image.Image) -> dict:
     texts = [_project_lines(lines, view, box) for lines, (view, box) in zip(texts, views)]
     joined = "".join(_clean(line["text"]) for lines in texts for line in lines)
     text_left, ordered = _record_layout(texts)
+    if ordered:
+        texts.extend(_reread_small_record(image, text_left))
     if text_left is not None:
         texts = [_record_lines(lines, text_left) for lines in texts]
     rows, means = _confirmed_rows(texts, _candidate)

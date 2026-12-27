@@ -6,7 +6,7 @@ import numpy as np
 from PIL import Image
 
 from art_match import _resolve_art
-from opening import _round_status, read_board
+from opening import ICONS, _round_status, read_board
 from vision import _classify_icon, _dashed, _groups, _rarity, _soft_glyph, _solid, glyphs
 
 
@@ -54,6 +54,51 @@ class UniversalBoardTests(TestCase):
         self.assertFalse(_solid(zone))
         self.assertTrue(_dashed(zone))
         self.assertFalse(_dashed(np.vstack([zone, zone])))
+
+    @staticmethod
+    def dark_center_board():
+        rgb = np.zeros((1000, 1200, 3), np.uint8)
+        rgb.reshape(10, 100, 12, 100, 3)[:, 5:-5, :, 5:-5] = 23
+        tile = rgb[400:700, 900:1200]
+        tile[4:-4, 4:-4] = (214, 167, 24)
+        cv2.circle(tile, (150, 150), 60, (12, 10, 15), -1)
+        return rgb, tile
+
+    def test_dark_center_art_matches_the_whole_item_once(self):
+        # Use the shipped catalogue card, not a copy of the player's screen.
+        rgb, tile = self.dark_center_board()
+        with Image.open(ICONS / "S_022.webp") as icon:
+            art = np.asarray(icon.convert("RGB"))[5:-5, 2:-2]
+        tile[17:-17, 17:-17] = cv2.resize(art, (266, 266))
+        self.assertEqual(list(map(len, _groups(cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)))), [8])
+        with Image.fromarray(rgb) as image:
+            result = read_board(image)
+            self.assertIsNone(read_board(image, record_open=True))
+        self.assertEqual(result["items"], [
+            dict(row=4, col=9, w=3, h=3, kind=1, rarity=1, item_id="S_022", partial=False)])
+
+    def test_hole_requires_unique_art_and_an_unbroken_perimeter(self):
+        rgb, tile = self.dark_center_board()
+        with Image.fromarray(rgb) as image:
+            self.assertIsNone(read_board(image))
+            with patch("vision.match_art", return_value=(None, 1, .83)) as match:
+                self.assertIsNone(read_board(image))
+                match.assert_called_once()
+        tile[:100, :100] = 16
+        with Image.fromarray(rgb) as image, patch("vision.match_art") as match:
+            self.assertIsNone(read_board(image))
+            match.assert_not_called()
+
+    def test_dark_center_never_overwrites_an_independent_cell(self):
+        rgb, tile = self.dark_center_board()
+        tile[96:204, 96:204] = 8
+        tile[104:196, 104:196] = (255, 0, 0)
+        tile[110:190, 110:190] = (110, 12, 12)
+        with Image.fromarray(rgb) as image, patch("vision.match_art", return_value=None) as match:
+            result = read_board(image)
+        self.assertEqual([call.args[1] for call in match.call_args_list], [(1, 1)])
+        self.assertEqual(result["items"], [
+            dict(row=5, col=10, w=1, h=1, kind=None, rarity=0, item_id=None, partial=False)])
 
     def test_dimmed_board_preserves_interiors_and_real_dividing_lines(self):
         hsv = np.zeros((1000, 1200, 3), np.uint8)
