@@ -1123,6 +1123,8 @@
     add(title,'b','六类小计');
     const totalCount=add(title,'span','—','focus-count');
     totalCount.dataset.focusCountTotal='';
+    const readyTotal=add(title,'span','','focus-tiles');
+    readyTotal.dataset.focusTilesTotal='';
     const subtotal=add(title,'strong','—');
     subtotal.dataset.focusTotal='';
     const columns=add(caption,'span','','focus-columns');
@@ -1136,9 +1138,12 @@
       count.dataset.focusCount=String(type);
       const badge=add(label,'span','','focus-ready');
       badge.dataset.focusReady=String(type);
-      const amount=add(part,'b','—');
+      const values=add(part,'span','','focus-values');
+      const amount=add(values,'b','—');
       amount.dataset.focusCategory=String(type);
-      return {type,label,amount,count,badge};
+      const tiles=add(values,'span','','focus-tiles');
+      tiles.dataset.focusTiles=String(type);
+      return {type,label,amount,count,badge,tiles};
     });
     const overview=add(caption,'span','','focus-reveals');
     overview.dataset.focusReveals='';
@@ -1169,14 +1174,25 @@
       overview.title=[...pending.map(t=>categories[t]+' · '+data.revealSource(t)),
         ...tagged.map(t=>categories[t]+' · 线索记录，仅标明品质与品类')].join('\n');
       breakdown.replaceChildren();
-      fields.forEach(({type,label,amount:field,count,badge},index)=>{
+      // Count the same distinct rectangles as the category subtotal, never
+      // the estimated area of a clue or an unresolved dashed marker.
+      const complete=result.warning ? [] : totals?.parts.filter(p=>active(p.type)) || [];
+      readyTotal.hidden=complete.length<2;
+      const uncertain=complete.some(p=>data.inferred(p.type));
+      readyTotal.textContent=readyTotal.hidden ? '' :
+        (uncertain?'已齐?':'已齐')+' '+sum(complete,p=>p.tiles)+' 格';
+      readyTotal.title=complete.map(p=>p.label+' '+p.tiles+' 格').join('、');
+      fields.forEach(({type,label,amount:field,count,badge,tiles},index)=>{
         const entry=totals?.parts[index];
         showCount(count,entry);
         const inferred=data.inferred(type);
         const ready=!!entry && !result.warning && !!active(type);
         badge.hidden=!ready;
         badge.textContent=ready ? (inferred?'已齐?':'已齐') : '';
-        badge.title=ready ? categories[type]+'轮廓已齐 · '+data.revealSource(type)+'，展开小计可修正' : '';
+        tiles.hidden=!ready;
+        tiles.textContent=ready ? entry.tiles+' 格' : '';
+        tiles.title=ready ? categories[type]+'已见 '+entry.seen+' 件，共占 '+entry.tiles+' 格' : '';
+        badge.title=ready ? categories[type]+'轮廓已齐 · '+entry.tiles+' 格 · '+data.revealSource(type)+'，展开小计可修正' : '';
         badge.classList.toggle('is-inferred',inferred);
         label.classList.toggle('has-ready',ready);
         label.classList.toggle('is-long',inferred || count.textContent.length>3);

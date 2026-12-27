@@ -819,3 +819,34 @@ test('虚线只在完整棋盘确认该格为空后撤销，手动忽略不屏�
   s.ingest({items:[base,cell(0,4,4,0)]},true);
   assert.ok(s.current().raw.some(i=>i.col===4 && i.rarity===0));
 });
+
+test('右边界红衣锁定一格，横两格战术认出实物后替换估价，已齐占格不随重扫增加',()=>{
+  const s=tracker(ctx), shirt=dash(4,11,5,0), below=cell(5,9,2,null,3,2), weapon=cell(7,4,2,0,2,1);
+  const calc=()=>combine(s.current(),[],{...ctx,revealed:[2,5]});
+  const clothing=r=>r.board.lots.find(g=>g.kind===5);
+  const tiles=r=>r.focus.parts.filter(p=>r.shown.has(p.type)).map(p=>[p.type,p.seen,p.tiles]);
+  s.ingest({items:[shirt]},true);
+  assert.deepEqual([clothing(calc()).w,clothing(calc()).h],[1,1]);
+  s.ingest({items:[shirt,below,weapon]},true);
+  const estimated=calc(), one=clothing(estimated);
+  assert.match(one.geometry,/右侧到边界.*下方被战术装备挡住.*1×1/);
+  assert.deepEqual(one.goods.map(i=>i.id).sort(),['Z_032','Z_044']);
+  near(one.mean,976000);
+  assert.deepEqual(tiles(estimated),[[2,2,8]]);
+  const found={...weapon,item_id:'Z_026'};
+  s.ingest({items:[found,found]},true);
+  s.ingest({items:[weapon,shirt],covered:true},true);
+  const r=calc(), red=r.board.lots.find(g=>g.rarity===0 && g.kind===2);
+  assert.deepEqual(red.goods.map(i=>i.id),['Z_026']);
+  near(red.mean,1200000);
+  near(r.amount-estimated.amount,1200000-estimated.board.lots.find(g=>g.kind===2 && g.rarity===0).mean);
+  assert.deepEqual([r.board.count,r.board.tiles],[3,9]);
+  const solid=cell(4,11,5,0);
+  s.ingest({items:[solid,below,found]},true);
+  assert.deepEqual(tiles(calc()),[[2,2,8],[5,1,1]]);
+  assert.ok(!clothing(calc()).geometry);
+  near(calc().amount,r.amount);
+  s.ingest({items:[{...solid,item_id:'Z_044'}]},true);
+  near(clothing(calc()).mean,850000);
+  assert.deepEqual(tiles(calc()),[[2,2,8],[5,1,1]]);
+});

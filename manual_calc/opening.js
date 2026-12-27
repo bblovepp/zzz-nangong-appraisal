@@ -367,7 +367,11 @@
         add(line,'span',loc.inferredOutline?'虚线推断':loc.manual?'手动指定':loc.item_id?'图标匹配':
           g.reasons?.length?'线索筛选':g.goods.length===1?'目录唯一':'轮廓估价');
         add(line,'b',(g.goods.length>1?'约 ':'')+wan(g.mean),'live-price');
-        if (g.geometry) add(el,'small',g.geometry,'live-filter');
+        if (g.geometry) {
+          const prices=g.goods.map(i=>i.price), lo=Math.min(...prices), hi=Math.max(...prices);
+          const range=lo===hi ? '' : '尺寸已定，'+g.goods.length+' 款候选的标价为 '+wan(lo)+'～'+wan(hi)+'。';
+          add(el,'small',g.geometry+range,'live-filter');
+        }
         if (g.reasons?.length) add(el,'small',filteredTypes(g),'live-filter');
         goods(el,g);
       } else if (!loc.w) {
@@ -427,7 +431,13 @@
             (i.w>1 && i.h>1 && i.w>=3 ? types[i.kind] : abbr[i.kind]));
           if (i.h>1 && i.w>1) add(cell,'span',(g.goods.length>1?'≈':'')+wan(g.mean).replace(' ',''));
         }
-        if (i.inferredOutline) cell.classList.add('tile-inferred');
+        if (i.inferredOutline) {
+          cell.classList.add('tile-inferred');
+          if (i.w===1 && i.h===1) {
+            cell.classList.add('inferred-single');
+            add(cell,'span','1格');
+          }
+        }
         if (i.manual) cell.classList.add('tile-pinned');
       }
       for (const i of m?.hints || []) {
@@ -450,12 +460,36 @@
       }
       if (m?.inferredCount || paused) {
         const row=add(card,'div','','live-row inferred-row');
-        const text=paused ? '本局已暂停虚线推断' : '斜纹为虚线推断，已计入 '+m.inferredCount+' 件';
+        const text=paused ? '本局已暂停虚线推断' : '斜纹为已推定尺寸，已计入 '+m.inferredCount+' 件';
         add(row,'span',text);
         action(row,paused?'恢复推断':'暂停推断','plain-link',()=>{
           paused=!paused;
           edit();
         });
+      }
+      // Summarize priced red rectangles by position. Never show a red
+      // item merely because it occurs in an estimate or a sample solution.
+      const reds=m?.raw.filter(i=>i.rarity===0 && byCell.has(pos(i))) || [];
+      if (reds.length) {
+        const rows=add(card,'div','','board-reds');
+        rows.setAttribute('aria-label','已计入棋盘的红色物品');
+        for (const i of reds.slice().sort(byPos)) {
+          const g=byCell.get(pos(i));
+          const row=action(rows,'','red-lot',()=>choose(rect(i)));
+          row.dataset.redItem=String(pos(i));
+          row.setAttribute('aria-pressed',String(selected===rect(i)));
+          const kind=g.goods.every(v=>v.type===g.goods[0].type) ? types[g.goods[0].type] : '品类未明';
+          const caption=i.item_id ? name(g.goods[0]) : kind;
+          const size=i.w+'×'+i.h+(i.inferredOutline?' 推定':'');
+          const fixed=g.goods.every(v=>v.price===g.goods[0].price);
+          const price=(fixed?'':'约 ')+wan(g.mean);
+          add(row,'b','红','grade-0');
+          add(row,'span',caption,'red-name');
+          add(row,'span',size,'red-size');
+          add(row,'strong',price);
+          row.title=label(i)+' · '+caption+' · '+size+' · '+price+'，已计入棋盘';
+          row.setAttribute('aria-label',row.title);
+        }
       }
       const notes=[];
       if (m?.covered) notes.push('记录挡住右侧，保留已读到的物品。');

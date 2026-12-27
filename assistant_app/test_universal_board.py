@@ -5,7 +5,7 @@ import cv2
 import numpy as np
 from PIL import Image
 
-from art_match import _resolve_art
+from art_match import _confirm_detail, _resolve_art, match_art
 from opening import ICONS, _round_status, read_board
 from vision import _classify_icon, _dashed, _groups, _rarity, _soft_glyph, _solid, glyphs
 
@@ -35,6 +35,31 @@ class UniversalBoardTests(TestCase):
         self.assertIsNone(_resolve_art([]))
         self.assertEqual(_resolve_art([(.81, "first", 2), (.68, "second", 2)]),
                          ("first", 2, .81))
+
+    def test_wide_red_card_recognizes_similar_equipment_from_central_emblem(self):
+        # The game centres a small, unbadged illustration in a two-cell card.
+        for ident in ("Z_024", "Z_025", "Z_026", "Z_045"):
+            with self.subTest(ident=ident):
+                board = np.full((100, 200, 3), [189, 48, 28], dtype=np.uint8)
+                with Image.open(ICONS / (ident + ".webp")) as icon:
+                    h = 88
+                    w = round(h * icon.width / icon.height)
+                    rgb = np.array(icon.convert("RGB").resize((w, h)))
+                rgb[round(.72*h):, round(.66*w):] = board[0, 0]
+                x = (200-w)//2
+                board[6:94, x:x+w] = rgb
+                self.assertEqual(match_art(board, (2, 1), 0, ICONS)[:2], (ident, 2))
+
+    def test_detail_requires_agreement_and_a_clear_lead(self):
+        board = np.zeros((100, 200, 3), np.uint8)
+        choices = [("first", 2), ("second", 2)]
+        scores = [(.61, "first", 2), (.57, "second", 2)]
+        for local, expected in [([.9, .71], ("first", 2, .9)), ([.9, .87], None),
+                                ([.85, .97], None), ([.72, .36], None)]:
+            with self.subTest(local=local), patch("art_match._detail_score", side_effect=local):
+                self.assertEqual(_confirm_detail(board, ICONS, choices, scores), expected)
+        with patch("art_match._detail_score", side_effect=AssertionError):
+            self.assertIsNone(_confirm_detail(board, ICONS, choices, [(.46, "first", 2)]))
 
     def test_bright_glyph_near_one_edge_does_not_break_a_continuous_rim(self):
         hsv = np.zeros((100, 100, 3), np.uint8)

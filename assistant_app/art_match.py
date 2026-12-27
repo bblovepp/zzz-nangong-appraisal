@@ -100,6 +100,69 @@ def _similarity(template, board):
     return best
 
 
+# A complete card can be wide while its actual illustration stays small.
+# Compare the centre separately, without the frame or the badge at lower
+# right. Require the whole-card match and this detail to agree on the ID.
+_DETAIL_SIZE = 64
+
+
+@lru_cache(maxsize=512)
+def _details(folder, item_id):
+    path = folder / (item_id + ".webp")
+    if not path.is_file():
+        return ()
+    with Image.open(path) as im:
+        rgb = np.asarray(im.convert("RGB"))
+    h, w = rgb.shape[:2]
+    x, y = round(.20*w), round(.20*h)
+    core = rgb[y:round(.65*h), x:w-x]
+    if not core.size or np.std(core, axis=(0, 1)).max() < 12:
+        return ()
+    patches = []
+    for scale in (.78, .84, .90, .96, 1.02, 1.08, 1.14, 1.20):
+        factor = scale*_DETAIL_SIZE/h
+        size = round(core.shape[1]*factor), round(core.shape[0]*factor)
+        patch = cv2.resize(core, size, interpolation=cv2.INTER_AREA)
+        # A light low-pass filter matches the softness of scaled game frames.
+        patch = cv2.GaussianBlur(patch, (5, 5), .6)
+        patches.append((round((x-w/2)*factor), round((y-h/2)*factor), patch))
+    return patches
+
+
+def _detail_score(board, patches):
+    h, w = board.shape[:2]
+    best = -1.
+    pad = round(.075*_DETAIL_SIZE)
+    for dx, dy, patch in patches:
+        x, y = w//2+dx, h//2+dy
+        ph, pw = patch.shape[:2]
+        roi = board[max(0,y-pad):y+ph+pad, max(0,x-pad):x+pw+pad]
+        if roi.shape[0] < ph or roi.shape[1] < pw:
+            continue
+        corr = cv2.matchTemplate(roi, patch, cv2.TM_CCOEFF_NORMED)
+        best = max(best, float(corr.max()))
+    return best
+
+
+def _confirm_detail(rgb, folder, candidates, scores):
+    if not scores or len(candidates) < 2:
+        return None
+    score, item_id, kind = max(scores)
+    if score < .50:
+        return None
+    h, w = rgb.shape[:2]
+    factor = _DETAIL_SIZE / min(w, h)
+    rgb = np.ascontiguousarray(rgb[:, :, :3], dtype=np.uint8)
+    board = cv2.resize(rgb, (round(w*factor), round(h*factor)), interpolation=cv2.INTER_AREA)
+    best = _detail_score(board, _details(folder, item_id))
+    if best < .82:
+        return None
+    for other, _ in candidates:
+        if other != item_id and best - _detail_score(board, _details(folder, other)) < .10:
+            return None
+    return item_id, kind, best
+
+
 def match_art(rgb, dims, rarity, icons_dir=None):
     """Return (catalog ID, category, match score) or None for uncertain art.
 
@@ -135,7 +198,10 @@ def match_art(rgb, dims, rarity, icons_dir=None):
         template = _template(folder, item_id)
         if template is not None:
             scores.append((_similarity(template, board), item_id, kind))
-    return _resolve_art(scores)
+    match = _resolve_art(scores)
+    if match and match[0] is not None:
+        return match
+    return _confirm_detail(rgb, folder, candidates, scores) or match
 
 
 def _resolve_art(scores):
