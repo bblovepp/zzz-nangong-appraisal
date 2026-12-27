@@ -23,9 +23,18 @@
 
   function book() {
     const groups = new Map(), muted = new Set();
+    const detected=new Set(), overrides=new Map();
+    const revealed=type=>overrides.get(type) ?? detected.has(type);
     function ingest(result, automatic) {
       const batch = new Set();
       let changed = false, newest = false;
+      for (const id of [...(result.revealed || []), ...(result.board?.revealed || [])]) {
+        if (!/^[0-5]$/.test(String(id))) continue;
+        const type=Number(id);
+        if (detected.has(type)) continue;
+        detected.add(type);
+        changed=true;
+      }
       const entries = [...(result.candidates || []), ...(result.facts || [])];
       for (const c of entries) {
         if (!c.kind && result.latestIndex === null && result.candidates[0] === c) {
@@ -55,7 +64,10 @@
       return {changed,newest};
     }
     return {groups,ingest,remove(row){groups.delete(key(row)); muted.add(key(row));},
-      clear(){groups.clear(); muted.clear();}};
+      get revealed(){return categories.map((_,type)=>type).filter(revealed);},
+      setRevealed(type,value){overrides.set(type,value);},
+      manual(type){return overrides.has(type);},
+      clear(){groups.clear(); muted.clear(); detected.clear(); overrides.clear();}};
   }
 
   function assess(c, {catalog,config,rounding}, minCount=0,maxCount=120,areaLimit=120) {
@@ -193,9 +205,12 @@
   // Mandatory overlap comes from the observed board and fully contained
   // scopes. For crossing text clues, take the smaller of the two estimates
   // of the intersection. Never deduct more than the new clue can contain.
-  function shared(r,hit,closed,complete,config) {
+  function shared(r,hit,closed,complete,config,shown) {
     const fixed=hit.filter(e=>e.opening || e.source.pool.every(i=>r.ids.has(i.id)));
-    const crossPool=r.pool.filter(i=>!complete || i.type!==1);
+    // A price already accounted for still contributes to the intersection,
+    // even if the same category's outlines have since been revealed.
+    const crossPool=r.pool.filter(i=>(!complete || i.type!==1) &&
+      (closed.has(i.id) || !shown?.has(i.type)));
     const common=crossPool.filter(i=>closed.has(i.id));
     function bound(total,value,scale) {
       const observed=sum(hit,value);
@@ -318,7 +333,18 @@
     }
 
     const priced=rows.filter(r=>r.amount!=null && !r.error);
-    result.net=reconcile(m,priced,catalog,config,universal);
+    // Only close a category after an unobscured frame and at least one
+    // attributable lot. Dashed marks and rejected outlines are not priced yet.
+    const shown=new Set();
+    if (universal && m?.count && (!m.covered || m.fullSeen)) {
+      for (const id of context.revealed || []) {
+        const type=Number(id);
+        if (m.lots.some(g=>g.goods.every(i=>i.type===type)) &&
+            !m.hints?.some(h=>h.kind===type) && !m.excluded?.some(h=>h.kind===type)) shown.add(type);
+      }
+    }
+    result.shown=shown;
+    result.net=reconcile(m,priced,catalog,config,universal,shown);
     result.hasValue ||= priced.length>0;
     if (universal) result.focus=categorySummary(m,priced,catalog,config);
     // Price the board with the remaining valid candidates. A correction to
@@ -370,7 +396,7 @@
 
   // Use the same overlap rules for the overall amount and its breakdown.
   // The latter runs on copies of prepared rows and never modifies the total.
-  function reconcile(m,priced,catalog,config,universal) {
+  function reconcile(m,priced,catalog,config,universal,shown) {
     let net=0;
     const ledger=[], closed=new Set();
     if (m?.complete) for (const i of catalog) if (i.type===1) closed.add(i.id);
@@ -394,8 +420,14 @@
         continue;
       }
       const hit=ledger.filter(e=>ids.has(e.i.id));
-      const {value:overlap,count:seen,tiles:occupied}=shared(r,hit,closed,m?.complete,config);
-      const fresh=pool.filter(i=>!closed.has(i.id));
+      // Whole-category reveals constrain NEW units only. Explicit prices
+      // can still correct the board, and the lots retain their actual value.
+      const excluded=r.estimated && !c.category ? shown : null;
+      const {value:overlap,count:seen,tiles:occupied}=shared(r,hit,closed,m?.complete,config,excluded);
+      const unpaid=pool.filter(i=>!closed.has(i.id));
+      const fresh=excluded?.size ? unpaid.filter(i=>!excluded.has(i.type)) : unpaid;
+      const narrowed=fresh.length<unpaid.length;
+      const labels=items=>[...new Set(items.map(i=>i.type))].sort().map(t=>categories[t].slice(0,2)).join('、');
       const measure=!r.estimated && (c.total!=null || c.mean?.mode==='full');
       const count=c.count ?? r.n;
       const sameLots=!r.marks.length && b.count>0 && b.count===b.maxCount &&
@@ -419,6 +451,10 @@
         }
         r.explanation=(whole ? '全箱金额覆盖已计部分' : (universal?'已见货值按线索修正':'按线索更新收藏'))+
           (overlap ? ' · 原计 '+priceText(overlap) : '');
+      } else if (narrowed && !fresh.length) {
+        r.categoriesCovered=true;
+        const paid=labels(pool.filter(i=>closed.has(i.id)));
+        r.explanation=labels(unpaid)+'已按轮廓计价'+(paid?' · '+paid+'已有线索估值':'')+' · 不再补价';
       } else if (!model) {
         r.explanation=hit.length ? '已含在'+from+'中，不重复计入' : '没有新增物品';
       } else if (r.estimated) {
@@ -433,7 +469,7 @@
           Math.max(seen,boardCount+(marks?.covered || 0)));
         const unit=byTiles ? ' 格' : ' 件';
         const avgArea=sum(fresh,i=>cells(i)*model.probabilities.get(i.id));
-        units=byTiles ? (deduct>epsilon ? Math.max(0,amount-deduct)/avgArea : r.n)
+        units=byTiles ? (deduct>epsilon || narrowed ? Math.max(0,amount-deduct)/avgArea : r.n)
                       : Math.max(0,amount-deduct-pending.length);
         // Jewellery can occupy a share of a mixed count. Leave its price at
         // zero rather than treating every such item as a non-jewellery item.
@@ -453,6 +489,7 @@
             ledger.push({i,n,value:n*i.price,opening:false,source:r});
           }
         }
+        if (narrowed && delta>=epsilon) facts.push('仅补估'+labels(fresh));
         if (delta>=epsilon) facts.push('约 '+format(units)+' 件 × '+priceText(avg));
         else if (!pending.length && !r.countCovered) facts.push('无新增');
         r.explanation=facts.join(' · ');
@@ -605,13 +642,14 @@
         entry.approxCount ? '按当前线索估算的件数' : '已计入小计的件数';
     }
     function showCategories(result) {
-      const data=result.focus;
+      const totals=result.focus;
       focus.hidden=!!result.warning;
-      subtotal.textContent=displayPart(data);
-      showCount(totalCount,data);
+      subtotal.textContent=displayPart(totals);
+      showCount(totalCount,totals);
+      const flags=data.revealed;
       breakdown.replaceChildren();
       fields.forEach(({amount:field,count},index)=>{
-        const entry=data?.parts[index];
+        const entry=totals?.parts[index];
         showCount(count,entry);
         field.textContent=displayPart(entry);
         field.classList.toggle('is-unknown',entry?.amount==null);
@@ -624,14 +662,30 @@
         if (entry.inferred) facts.push('按候选推断 '+entry.inferred+' 件');
         if (entry.source) facts.push(entry.source);
         else if (entry.clues) facts.push(entry.clues+' 组品类线索已扣重');
+        const checked=flags.includes(entry.type);
+        const active=result.shown?.has(entry.type);
+        if (checked && !active) facts.push('待核对完整棋盘');
         add(line,'span',facts.join(' · ') || '暂无明确品类信息');
+        const toggle=add(line,'button',checked ? (active?'已看全':'待核对') : '未看全','focus-toggle');
+        toggle.type='button';
+        toggle.dataset.focusReveal=entry.type;
+        toggle.setAttribute('aria-pressed',String(checked));
+        toggle.setAttribute('aria-label',entry.label+'轮廓已看全');
+        toggle.title=(data.manual(entry.type)?'手动设置 · ':checked?'自动识别 · ':'')+
+          (checked ? '点击取消整类标记' : '确认已看到该类全部轮廓');
+        toggle.onclick=()=>{
+          data.setRevealed(entry.type,!checked);
+          draw();
+          breakdown.querySelector('[data-focus-reveal="'+entry.type+'"]').focus({preventScroll:true});
+        };
       });
-      add(breakdown,'p','候选物品都属同一类时，按该类统计。品类未定的物品和跨品类线索只计入已知合计。');
+      add(breakdown,'p','整类轮廓都已显示时，可点「未看全」补记。已看全的品类保留原估值，跨品类件数和占格不再为它补价。换局清空标记。');
     }
 
     const signed=v=>Math.abs(v)<epsilon ? '0 万' : (v>0 ? '＋' : '−')+priceText(Math.abs(v));
     function draw() {
-      const result=combine(opening.current,data.groups.values(),{catalog,config,universal:true,rounding:form.elements.rounding.value});
+      const result=combine(opening.current,data.groups.values(),{catalog,config,universal:true,
+        revealed:data.revealed,rounding:form.elements.rounding.value});
       const {base,net,rows,amount,warning}=result;
       opening.preview(result.board);
       const any=!!opening.current || rows.length>0;
@@ -649,6 +703,8 @@
         if (result.unpriced) tips.push(result.unpriced+' 组待核对，暂未计入。');
         const covered=rows.filter(r=>r.countCovered && r.c.count>0);
         if (covered.length) tips.push(covered.map(r=>name(r.c)+' '+r.c.count+' 件').join('、')+'已齐，新增 0 万。');
+        const absorbed=rows.filter(r=>r.categoriesCovered);
+        if (absorbed.length) tips.push(absorbed.map(r=>name(r.c)).join('、')+'已计入各品类，新增 0 万。');
         if (rows.some(r=>r.open && r.delta)) tips.push('均价多解，暂按最少件数。');
         if (rows.some(r=>r.estimated && r.delta) || rows.some(r=>r.explanation?.includes('已计部分约')))
           tips.push('件数、占格和交叉线索按样本估算。');

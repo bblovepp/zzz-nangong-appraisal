@@ -59,7 +59,9 @@ def _clean(text):
     text = re.sub(r"[zsabc](?=级)", lambda m: m[0].upper(), text)
     text = text.replace("单亻牛价值", "单件价值")
     text = text.replace("平均单恽价值", "平均单件价值")
+    text = re.sub(r"((?:公共|个人|私密|竞拍|抢拍|枪拍)线索)[·.]", r"\1:", text)
     text = text.replace("枪拍线索:", "抢拍线索:")
+    text = re.sub(r"斯有(?=[ZSABC]级)", "所有", text)
     if text.startswith(("○", "●", "0")) and _RECORD_LABEL.match(text, 1):
         text = text[1:]
     return re.sub(r"(?<=\d)[·•](?=\d)", ".", text)
@@ -71,6 +73,7 @@ def _normalize_subject(subject):
     subject = re.sub(r"收[臧癥]?纪念(?=类?[藏臧癥藩譴]?品)", "收藏纪念", subject)
     subject = re.sub(r"战术(?:装[0岱]?|裴备)(?=类[藏臧癥藩譴]?品)", "战术装备", subject)
     subject = subject.replace("音像件类", "音像文件类")
+    subject = re.sub(r"服饰日[帛帑](?=类)", "服饰日用", subject)
     subject = re.sub(r"[珠洙侏床]?宝饰品类", "珠宝饰品类", subject)
     subject = re.sub(r"占[格相](恰好)?为(\d{1,2})[格相]的[藏臧癥藩譴]?品(?:,具)?",
                      lambda match: f"占格{match[1] or ''}为{match[2]}格的藏品" +
@@ -178,6 +181,65 @@ def _fact(sentence):
     # a quality's quantity into a whole-board count or full-board area.
     if scope and any(scope):
         return ("tiles" if tiles else "count", *scope, int(match["n"]))
+
+
+# Only complete category outlines can exclude a class from a new estimate.
+# These substitutions apply to the fixed reveal sentences, never to prices.
+_REVEAL_NAMES = {
+    **_CATEGORY, "音像件": "0", "音像恽": "0", "收纪念": "1", "收癥纪念": "1",
+    "收臧纪念": "1", "战术装": "2", "战术裴": "2", "工韭物资": "3", "工物资": "3",
+    "洙宝饰品": "4", "侏宝饰品": "4", "宝饰品": "4",
+}
+_REVEAL = re.compile(
+    r"(?:[^\d:。]{0,2}(?:公共|个人|私密|竞拍|抢拍|共|竞|拍)线索[:·.])?"
+    r"(?:[^\d:。]{0,2}已[揭褐]?[示烁]?(?P<all>[\u4e00-\u9fff]{3,4})品类[下不]全部"
+    r"[藏臧癥藩譴菰繾总撼]?品的(?:完整信[息恩]|(?:品质[与和])?[轮鸵驼]廓)"
+    r"|显[示烁](?P<outline>[\u4e00-\u9fff]{3,4})类[藏臧癥藩譴繾纖]?品的[轮鸵驼]廓)[。.]?$"
+)
+
+
+def _reveal(sentence):
+    if "随机" in sentence or "抽取" in sentence:
+        return None
+    match = _REVEAL.fullmatch(sentence)
+    if match:
+        category = _REVEAL_NAMES.get(match["all"] or match["outline"])
+        if category is not None:
+            return "revealed", category
+
+
+def _won_label(frame):
+    """Crop the awarded card only if its green check is already visible."""
+    w, h = frame.size
+    if w < 800 or h < 450 or abs(w/h - 16/9) > .035:
+        return None
+    def crop(box):
+        return frame.crop(tuple(round(n*h/1080) for n in box)).convert("RGB")
+
+    stamp = np.asarray(crop((1670, 300, 1815, 424)).resize((15, 12)), dtype=float)
+    red, green, blue = stamp.transpose(2, 0, 1)
+    ink = (green > 96) & (green > 1.45*red) & (green > 1.32*blue)
+    # Rim, check stroke and dark centre. A green bid button is insufficient.
+    if not (ink[2:4, 4:13].sum() >= 5 and ink[4:9, 2:5].sum() >= 4 and
+            ink[5:9, 7:12].sum() >= 5 and ink[4:6, 5:9].sum() <= 2):
+        return None
+    return crop((1349, 248, 1800, 317) if h < 850 else (1349, 246, 1800, 319))
+
+
+def won_reveals(frame):
+    """An unpurchased offer must not become round evidence."""
+    label = _won_label(frame)
+    if label is None:
+        return []
+    inverse = ImageOps.invert(label.getchannel("R"))
+    views = [im.resize((width, round(width*im.height/im.width)), Image.Resampling.LANCZOS)
+             for im, width in ((label, 1330), (inverse, 1400), (inverse, 900),
+                               (label, 1200) if frame.height < 850 else (inverse, 1170))]
+    texts, error = recognize_frames(views)
+    if error:
+        return []
+    matches = [m[1] for text in texts if (m := _reveal(_clean(text)))]
+    return sorted(set(matches)) if len(matches) >= 2 and len(set(matches)) == 1 else []
 
 
 def _round_facts(texts, ordered):
@@ -588,6 +650,10 @@ def read_mean_clues(image: Image.Image) -> dict:
     facts = _round_facts(texts, ordered)
     if facts:
         result["facts"] = facts
+    if ordered:
+        _, reveals = _confirmed_rows(texts, _reveal)
+        if reveals:
+            result["revealed"] = sorted({item[1] for _, item in reveals})
     if candidates:
         message = ""
         if ordered:
@@ -618,6 +684,8 @@ def read_mean_clues(image: Image.Image) -> dict:
             message = "画面里有总占格数线索。要反推件数，请选择含「平均单件价值」的线索。"
     elif facts:
         message = "已读到数量或占格，详见本局汇总。"
+    elif result.get("revealed"):
+        message = "已读到整类轮廓线索，详见六类小计。"
     elif any(s in joined for s in ("每格", "平均占格", "随机选择")):
         message = "当前截图含每格、占格或随机抽样线索。请选择整组藏品的平均单件价值。"
     elif ("本局投入" in joined and "随机显示" in joined and "已购0/" in joined

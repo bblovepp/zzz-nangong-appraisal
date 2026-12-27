@@ -285,7 +285,7 @@ class MeanHandler(BaseHTTPRequestHandler):
                 except sqlite3.Error:
                     self.problem(500, "本机最近三条记录清除失败，请重试。")
                 return
-            from mean_ocr import read_mean_clues
+            from mean_ocr import read_mean_clues, won_reveals
             watching = route == "ocr/watch"
             if route in ("ocr/capture", "ocr/watch"):
                 from game_capture import CaptureError, capture_game
@@ -309,6 +309,10 @@ class MeanHandler(BaseHTTPRequestHandler):
                 signature = record_signature(frame)
                 from opening import read_board
                 board = read_board(frame, signature is not None)
+                # An awarded reveal can leave the board pixels unchanged.
+                # Include it in watch deduplication even with the journal shut.
+                if board and signature is None and (reveals := won_reveals(frame)):
+                    board["revealed"] = reveals
                 if watching and (signature is None or signature == self.server.watch_signature):
                     self.server.watch_signature = signature
                     if board and board != self.server.watch_board:
@@ -329,7 +333,7 @@ class MeanHandler(BaseHTTPRequestHandler):
                 if not watching:
                     self.server.last_failed_capture = None
                 if route in ("ocr/watch","ocr/capture") and (
-                        (not result["candidates"] and not board and not result.get("facts")) or latest_unread):
+                        (not result["candidates"] and not board and not result.get("facts") and not result.get("revealed")) or latest_unread):
                     result["message"] = f"已截取《绝区零》{frame.width}×{frame.height}。{result['message']}"
                     result["preview"] = capture_preview(frame)
                     result["original"] = self.server.keep_failed_capture(frame)

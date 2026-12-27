@@ -145,7 +145,7 @@
   // a less informative reveal cannot erase a previously established identity.
   function tracker(context) {
     const {catalog}=context;
-    let items=[], hints=[], covered=false, problem='', ignored=new Set(), manual=new Map();
+    let items=[], hints=[], covered=false, fullSeen=false, problem='', ignored=new Set(), manual=new Map();
     const possible = i => catalog.some(g=>fits(g,i));
     const make = i => ({row:i.row,col:i.col,w:i.w,h:i.h,kind:i.kind??null,
       rarity:i.rarity??null,item_id:i.item_id??null});
@@ -166,7 +166,7 @@
       const m=estimate({items:valued},{...context,universal:true});
       const raw=valued.map(i=>({...i,manual:manual.has(rect(i))}));
       const excluded=raw.filter(i=>!possible(i));
-      return {...m,raw,excluded,hints,covered,problem,ignored:ignored.size};
+      return {...m,raw,excluded,hints,covered,fullSeen,problem,ignored:ignored.size};
     }
     function ingest(board,automatic=false) {
       if (!board?.items?.length) return false;
@@ -217,6 +217,7 @@
       hints=marks.sort(byPos);
       ignored=omits;
       covered=!!board.covered;
+      if (!covered && incoming.some(i=>!i.partial && validShape(i))) fullSeen=true;
       // Only an explicit re-read or a full coherent board clears a conflict.
       if (!automatic || (!covered && items.length && items.every(a=>
           incoming.some(b=>!b.partial && rect(a)===rect(b))))) problem='';
@@ -238,7 +239,7 @@
       manual.set(key,{...item,item_id:found.id,kind:found.type,rarity:found.rarity});
       return true;
     }
-    function reset() {items=[];hints=[];problem='';covered=false;ignored.clear();manual.clear();}
+    function reset() {items=[];hints=[];problem='';covered=fullSeen=false;ignored.clear();manual.clear();}
     return {ingest,current,reset,remove,pin};
   }
 

@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 from PIL import Image
 
-from mean_ocr import _from_lines, _reread_record_amounts, parse_mean_text, read_mean_clues
+from mean_ocr import _from_lines, _reread_record_amounts, parse_mean_text, read_mean_clues, won_reveals
 
 
 def line(y, text, x=120, height=10):
@@ -342,3 +342,51 @@ class MeanClueTests(unittest.TestCase):
             self.assertNotIn("recognizedInfo", result)
         counts = [line(20, "个人线索：所有Z级藏品的总数量为2件。")]
         self.assertNotIn("共占", read_layout([counts, counts])["message"])
+
+    def test_whole_category_requires_a_record_and_two_consistent_reads(self):
+        rows = [
+            line(12, "公共线索·已揭示音像文件品类下全部藏品的完整信息。"),
+            line(36, "个人线索：显示收藏纪念类藏品的轮廓。"),
+            line(60, "已揭示工韭物资品类不全部臧品的品质和鸵廓。"),
+            line(84, "个人线索·显烁战术装类品的驼廓。"),
+            line(108, "竞拍线索：已揭示珠宝饰品品类下全部藏品的品质与轮廓。"),
+            line(132, "公共线索：所有S级藏品的总占格数为49格。"),
+            line(156, "个人线索：服饰日帛类品的平均单件价值为55,338.89。"),
+        ]
+        result = read_layout([rows, rows])
+        self.assertEqual(result["revealed"], ["0", "1", "2", "3", "4"])
+        self.assertEqual(result["facts"][0]["value"], 49)
+        self.assertEqual(result["candidates"][0]["category"], "5")
+        self.assertNotIn("revealed", read_layout([rows, rows[5:]]))
+        conflict = [line(12, "公共线索：显示工业物资类藏品的轮廓。"), *rows[5:]]
+        self.assertNotIn("0", read_layout([rows, rows, conflict])["revealed"])
+
+    def test_only_outlines_or_complete_information_close_a_category(self):
+        rows = [
+            line(12, "公共线索：已揭示战术装备品类下全部藏品的品质与品类信息。"),
+            line(38, "个人线索：随机显示1件收藏纪念类藏品的轮廓。"),
+            line(64, "竞拍线索：已揭示音像文件品类下全部藏品的品质。"),
+            line(90, "个人线索：显示所有S级藏品的轮廓。"),
+            line(116, "公共线索：随机显示6件藏品的品类。"),
+        ]
+        self.assertNotIn("revealed", read_layout([rows, rows]))
+        card = [line(40, "显示收藏纪念类藏品的轮廓。")]
+        self.assertNotIn("revealed", read_layout([card, card]))
+
+    def test_auction_offer_needs_a_green_check_and_matching_category_votes(self):
+        frame = Image.new("RGB", (1920, 1080))
+        title = "显示收藏纪念类藏品的轮廓。"
+        with patch("mean_ocr.recognize_frames") as ocr:
+            self.assertEqual(won_reveals(frame), [])
+            ocr.assert_not_called()
+            # A green rectangle is not the award stamp.
+            frame.paste((20, 230, 80), (1670, 300, 1815, 424))
+            self.assertEqual(won_reveals(frame), [])
+            ocr.assert_not_called()
+            frame.paste((0, 0, 0), (1717, 337, 1760, 367))
+            ocr.return_value = ([title, ""], "")
+            self.assertEqual(won_reveals(frame), [])
+            ocr.return_value = ([title, title, "显示工业物资类藏品的轮廓。"], "")
+            self.assertEqual(won_reveals(frame), [])
+            ocr.return_value = ([title, title, "", ""], "")
+            self.assertEqual(won_reveals(frame), ["1"])

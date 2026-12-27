@@ -348,3 +348,85 @@ test('其他品质也按已计件数扣重，虚线单独出现不计价，品�
   s.ingest({items:[dash(5,0,0,2),dash(5,5,0,2),dash(9,7,0,2)]});
   assert.ok(run(s,[average]).rows[0].n>=4);
 });
+
+test('整类已看全后，金 49 格、紫 8 件都不能重复补价，真实总价仍可修正',()=>{
+  // Both item prices and silhouettes were visible before the settlement.
+  const s=tracker(ctx);
+  const items=[
+    cell(0,0,3,4),cell(0,1,4,1,2,2),cell(0,4,null,4,3,3),cell(0,7,0,3,2,2),
+    cell(0,9,4,3,1,2),cell(0,10,2,1,1,2),cell(0,11,0,3,1,2),cell(2,1,0,1,2,3),
+    cell(2,7,2,4,2,1),cell(2,9,1,null,3,4),cell(3,3,3,2,2,3),cell(3,5,3,4),
+    cell(3,6,3,2,3,2),cell(5,1,4,4,2,2),cell(5,6,1,1),cell(5,7,2,null,2,2),
+    cell(6,0,1,null,1,2),cell(6,3,5,1,1,2),cell(6,4,3,3,2,1),cell(6,6,4,2,1,2),
+    cell(6,9,2,null,1,2),cell(6,10,1,null,2,2),cell(7,4,0,1,2,2),cell(7,7,2,1,2,2),
+    cell(8,0,3,2),cell(8,3,0,1),cell(8,6,4,2),cell(8,9,2,0,2,1),
+    dash(0,3,5,null),dash(2,3,5,null),
+  ];
+  for (const [index,id] of [[3,'B_031'],[6,'B_047'],[7,'S_008'],[22,'S_001'],[27,'Z_045']])
+    items[index].item_id=id;
+  s.ingest({items},true);
+  const mean=(category,value)=>({...open,category,mean:{...open,category,mode:'full',unit:'coin',value,precision:2}});
+  const measured=[mean('5','55338.89'),mean('2','144083.33')];
+  const gold={...open,quality:'1',tiles:49}, purple={...open,quality:'2',count:8};
+  const clues=[gold,purple,...measured];
+  const calc=(revealed,cs=clues)=>combine(s.current(),cs,{...ctx,revealed});
+  const base=calc([],measured);
+  const before=calc([]);
+  assert.ok(!before.warning && before.rows[0].delta>0);
+  near(calc([2]).amount,before.amount);
+  near(calc([0,2,3,4]).amount,calc([0,3,4]).amount);
+  const partial=calc([0,1]);
+  assert.match(partial.rows[0].explanation,/仅补估工业、珠宝/);
+  assert.ok(partial.rows[0].delta>0 && partial.rows[0].delta<before.rows[0].delta);
+  const all=[0,1,2,3,4];
+  for (const cs of [clues,[...clues].reverse()]) {
+    const r=calc(all,cs);
+    assert.ok(!r.warning);
+    for (const row of r.rows.filter(r=>r.c.quality)) {
+      assert.equal(row.delta,0);
+      assert.match(row.explanation,/音像、收藏、工业、珠宝已按轮廓计价.*战术、日用已有线索估值/);
+    }
+    near(r.amount,base.amount);
+    near(r.amount,r.focus.amount);
+    assert.equal(r.focus.count,35);
+    near(r.focus.parts.find(p=>p.type===5).amount,498050);
+    near(r.focus.parts.find(p=>p.type===2).amount,864500);
+  }
+  const actual=calc(all,[{...open,category:'3',total:163200},...clues]);
+  near(actual.focus.parts.find(p=>p.type===3).amount,163200);
+  assert.ok(actual.amount<base.amount);
+  near(calc([]).amount,before.amount);
+});
+
+test('只排除有完整棋盘证据的品类，遮挡、虚线和未读到的品类不会误扣',()=>{
+  const s=tracker(ctx);
+  const gold={...open,quality:'1',count:5};
+  const r=()=>combine(s.current(),[gold],{...ctx,revealed:[0,1,2,3,4,5]});
+  const items=[cell(0,0,0,1,2,3),cell(1,4,1,1),dash(4,1,1,1)];
+  s.ingest({items,covered:true},true);
+  assert.equal(r().shown.size,0);
+  s.ingest({items,covered:false},true);
+  assert.deepEqual([...r().shown],[0]);
+  assert.ok(r().rows[0].delta>0);
+  s.ingest({items,covered:true},true);
+  assert.deepEqual([...r().shown],[0]);
+  s.reset();
+  s.ingest({items,covered:true},true);
+  assert.equal(r().shown.size,0);
+});
+
+test('整类识别去重、手动修正和换局清空',()=>{
+  const b=book();
+  assert.ok(b.ingest({revealed:['0',null,'','6'],board:{revealed:['1']}},true).changed);
+  assert.deepEqual(b.revealed,[0,1]);
+  assert.equal(b.ingest({revealed:['0','1']},true).changed,false);
+  b.setRevealed(0,false);
+  b.setRevealed(3,true);
+  b.ingest({revealed:['0','4']},true);
+  assert.deepEqual(b.revealed,[1,3,4]);
+  b.clear();
+  assert.deepEqual(b.revealed,[]);
+  assert.ok(!b.manual(0));
+  b.ingest({revealed:['0']},true);
+  assert.deepEqual(b.revealed,[0]);
+});
