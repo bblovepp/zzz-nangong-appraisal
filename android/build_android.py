@@ -18,7 +18,7 @@ from zipfile import ZIP_STORED, ZipFile
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 SOURCE = HERE / "src" / "main"
-APK_NAME = "南宫羽富豪场估价计算器-安卓.apk"
+APK_NAME = "富豪场通用估价计算器-安卓.apk"
 BUILD_TOOLS = "35.0.0"
 PLATFORM = "android-35"
 sys.path.insert(0, str(ROOT / "manual_calc"))

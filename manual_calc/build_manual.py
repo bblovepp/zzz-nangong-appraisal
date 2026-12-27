@@ -34,6 +34,8 @@ def render(*, desktop_ocr=True):
     html = (HERE / "index.html").read_text(encoding="utf-8")
     if not desktop_ocr:
         slots["__CSS__"] += "\n" + (ROOT / "android" / "mobile.css").read_text(encoding="utf-8")
+        # Android offers manual calculations only. Keep the tab readable on narrow screens.
+        html = html.replace("实时估价与反推", "均价反推")
         # The Android host routes taps on source links to the system browser.
         html = html.replace(' target="_blank"', '')
     for marker, value in slots.items():

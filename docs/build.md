@@ -34,7 +34,7 @@ py -3.13 -m venv .venv
 py -3.13 android/build_android.py
 ```
 
-输出为 `dist/南宫羽富豪场估价计算器-安卓.apk`。脚本首次运行会在本机 `%LOCALAPPDATA%\NangongAppraisalSigning` 创建签名文件。请妥善保管，避免提交到仓库。自行构建的签名与发布版不同，不能直接覆盖安装发布版。
+输出为 `dist/富豪场通用估价计算器-安卓.apk`。脚本首次运行会在本机 `%LOCALAPPDATA%\NangongAppraisalSigning` 创建签名文件。请妥善保管，避免提交到仓库。自行构建的签名与发布版不同，不能直接覆盖安装发布版。安卓包沿用旧版应用标识，使用同一签名可升级原应用。
 
 ## 回归测试
 

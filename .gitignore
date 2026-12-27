@@ -28,6 +28,12 @@ node_modules/
 *password*.txt
 .env
 .env.*
+*.mp4
+*.mkv
+*.avi
+*.mov
+*.webm
+*.pfx
 *.jpg
 *.jpeg
 *.png
