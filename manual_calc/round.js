@@ -116,10 +116,42 @@
   }
 
   function book() {
-    const groups = new Map(), muted = new Set(), outlines=revealLog();
+    const groups = new Map(), muted = new Set(), outlines=revealLog(), events=new Map();
+    const eventKey=e=>e.kind+'/'+e.value;
+    function observeEvents(result,automatic) {
+      let changed=false;
+      for (const e of result.boardEvents || []) {
+        const k=eventKey(e);
+        if (events.has(k) || (automatic && muted.has(k))) continue;
+        muted.delete(k);
+        events.set(k,{...e});
+        changed=true;
+      }
+      // A reveal of the highest item's outline alone gives no colour.
+      // Only infer it from a subsequent fully accounted-for board, before
+      // new grey outlines appear. A later stronger observation wins.
+      const top=events.get('highestOutline/1'), board=result.board;
+      if (top && board?.items?.length && !board.covered) {
+        const solid=board.items.filter(i=>!i.partial && i.w && i.h);
+        const best=Math.min(...solid.map(i=>i.rarity ?? Infinity));
+        if (top.grade!=null && board.items.some(i=>i.rarity!=null && i.rarity<top.grade)) {
+          delete top.grade;
+          changed=true;
+        }
+        if (top.grade==null && best<Infinity &&
+            board.items.every(i=>i.rarity!=null && i.rarity>=best)) {
+          const seen=new Set(board.emptyCells);
+          for (const i of board.items) for (let y=0;y<(i.h || 1);y++)
+            for (let x=0;x<(i.w || 1);x++) seen.add(12*(i.row+y)+i.col+x);
+          if (seen.size===120) {top.grade=best;changed=true;}
+        }
+      }
+      return changed;
+    }
     function ingest(result, automatic) {
       const batch = new Set();
       let changed=outlines.ingest(result), newest=false;
+      if (observeEvents(result,automatic)) changed=true;
       const entries = [...(result.candidates || []), ...(result.facts || [])];
       for (const c of entries) {
         if (!c.kind && result.latestIndex === null && result.candidates[0] === c) {
@@ -148,13 +180,15 @@
       }
       return {changed,newest};
     }
-    return {groups,ingest,remove(row){groups.delete(key(row)); muted.add(key(row));},
+    return {groups,ingest,get events(){return [...events.values()];},
+      removeEvent(e){events.delete(eventKey(e));muted.add(eventKey(e));},
+      remove(row){groups.delete(key(row)); muted.add(key(row));},
       get revealed(){return outlines.types;},
       get identified(){return outlines.identified;},
       hasLabels:outlines.hasLabels,setLabels:outlines.setLabels,
       setRevealed:outlines.set,manual:outlines.manual,
       revealSource:outlines.source,inferred:outlines.inferred,
-      clear(){groups.clear(); muted.clear(); outlines.clear();}};
+      clear(){groups.clear(); events.clear(); muted.clear(); outlines.clear();}};
   }
 
   function assess(c, {catalog,config,rounding}, minCount=0,maxCount=120,areaLimit=120) {
@@ -344,9 +378,70 @@
     return reasons;
   }
 
+  // Additional journal observations are constraints, never additive prices.
+  function journalRules(m,events,catalog) {
+    const banned=new Set(), notes=[];
+    let largest=null;
+    const known=[...(m?.raw || []),...(m?.hints || [])];
+    for (const e of events || []) {
+      if (e.kind==='highestOutline') {
+        const active=e.grade!=null && known.some(i=>i.rarity===e.grade && i.w) &&
+          !known.some(i=>i.rarity!=null && i.rarity<e.grade);
+        if (active) for (let g=0;g<e.grade;g++) banned.add(g);
+        notes.push({e,title:'最高品质轮廓',text:active ?
+          '此前完整棋盘的实线品质均已知，暂按 '+grades[e.grade]+' 为最高品质。' : '暂不能确认最高品质。'});
+      } else if (e.kind==='gradeOutlines') {
+        const g=Number(e.value);
+        const active=m?.fullSeen && known.some(i=>i.rarity===g && i.w) &&
+          !m.hints?.some(i=>i.rarity===g);
+        if (active) banned.add(g);
+        notes.push({e,title:grades[g]+'轮廓已揭示',text:active ?
+          '其他未知品质的物品已排除此品质。' : '等待完整棋盘确认。'});
+      } else if (e.kind==='largestPrice') {
+        const note={e,title:'占格最多的一件',text:priceText(e.value)+'，暂不能定位。'};
+        notes.push(note);
+        if (!m?.fullSeen || !m.count || m.ignored || m.excluded?.length) continue;
+        const max=Math.max(...m.lots.map(g=>g.w*g.h));
+        const eligible=m.lots.filter(g=>g.w*g.h===max && g.goods.some(i=>i.price===e.value));
+        if (eligible.length!==1 || eligible[0].places.length!==1) continue;
+        // A tie or space to hide another matching item prevents assignment.
+        const canHide=i=>{
+          for (let y=0;y<=10-i.height;y++) for (let x=0;x<=12-i.width;x++)
+            if (m.raw.every(a=>a.col>=x+i.width || x>=a.col+a.w ||
+                a.row>=y+i.height || y>=a.row+a.h)) return true;
+          return false;
+        };
+        if (catalog.some(i=>i.price===e.value && cells(i)>=max && canHide(i))) continue;
+        largest={g:eligible[0],price:e.value};
+        const p=largest.g.places[0];
+        note.text='第 '+(p.row+1)+' 行第 '+(p.col+1)+' 列 · '+max+' 格，按 '+priceText(e.value)+' 计入棋盘。';
+      }
+    }
+    const allow=i=>!banned.has(i.rarity);
+    if (!m?.count || (!banned.size && !largest)) return {m,notes,allow};
+    const lots=m.lots.map(g=>{
+      const choices=g.goods.filter(i=>(g!==largest?.g || i.price===largest.price) &&
+        (g.rarity!=null || allow(i)));
+      if (!choices.length || choices.length===g.goods.length) return g;
+      const reason=g===largest?.g ? '占格最多的一件价值 '+priceText(largest.price) :
+        '按轮廓线索排除 '+[...new Set(g.goods.filter(i=>!allow(i)).map(i=>grades[i.rarity]))].join('、');
+      return reweight(g,choices,reason);
+    });
+    return {m:withLots(m,lots),notes,allow};
+  }
+
+  function reweight(g,choices,reason) {
+    const total=sum(choices,i=>i.p);
+    const goods=choices.map(i=>({...i,p:i.p/total})).sort((a,b)=>b.p-a.p);
+    const mean=goods.length===1 ? goods[0].price : sum(goods,i=>i.p*i.price);
+    return {...g,goods,mean,originalCount:g.originalCount ?? g.goods.length,
+      reasons:[...(g.reasons || []),reason]};
+  }
+  const withLots=(m,lots)=>({...m,lots,visible:sum(lots,g=>g.mean*g.places.length)});
+
   // Only the derived board promotes marks to priced rectangles. A subsequent
   // scan, edit or clue removal always starts again from the raw observations.
-  function inferOutlines(m,evidence,clues,{catalog,config}) {
+  function inferOutlines(m,evidence,clues,{catalog,config},allow) {
     if (!m?.hints?.length || !m.raw || m.skipInference) return m;
     const excluded=new Set([...evidence.shown,...evidence.identified]);
     const bounds=clues.filter(c=>c.count!=null || c.tiles!=null || c.total!=null)
@@ -354,7 +449,7 @@
     const sources=m.hints.map(h=>{
       const all=catalog.filter(i=>(h.kind==null || i.type===h.kind) &&
         (h.rarity==null || i.rarity===h.rarity));
-      let pool=all.filter(i=>h.kind!=null || !excluded.has(i.type));
+      let pool=all.filter(i=>(h.kind!=null || !excluded.has(i.type)) && (h.rarity!=null || allow(i)));
       const constraints=[];
       for (const {c,b,n} of bounds) {
         // Reserve at least one cell per other mark that certainly belongs
@@ -503,17 +598,18 @@
     const evidence=categoryEvidence(m,context);
     const {shown,identified}=evidence;
     const filtered=filterOutlines(m,evidence,config);
-    m=filtered.m;
+    const rules=journalRules(filtered.m,universal ? context.events : [],catalog);
+    m=rules.m;
     let before=global.Opening.conflict(m,inputs) || filtered.warning;
     if (universal && !before) {
-      m=inferOutlines(m,evidence,inputs,context);
+      m=inferOutlines(m,evidence,inputs,context,rules.allow);
       if (m?.inferredCount) before=global.Opening.conflict(m,inputs);
     }
     const base=m?.visible || 0;
     const narrowed=universal && !before ? restrictBoard(m,inputs) : {m,savings:new Map()};
     m=narrowed.m;
     const rows=inputs.map(c=>prepare(c,m,context));
-    const result={base,rows,net:0,amount:base,hasValue:!!m?.count,shown,identified};
+    const result={base,rows,net:0,amount:base,hasValue:!!m?.count,shown,identified,notes:rules.notes};
     if (m?.inferredCount) result.board=m; // leave the pause control available on conflict
     result.warning=before || narrowed.warning || (universal && nestedConflict(rows));
     if (result.warning) {
@@ -547,6 +643,7 @@
     }
 
     const priced=rows.filter(r=>r.amount!=null && !r.error);
+    m=allocateGrade(m,priced,context,rules,shown);
     result.net=reconcile(m,priced,catalog,config,universal,shown);
     result.hasValue ||= priced.length>0;
     if (universal) result.focus=categorySummary(m,priced,catalog,config);
@@ -563,6 +660,7 @@
         priceText(Math.abs(adjustment))].filter(Boolean).join(' · ');
     }
     result.amount=result.base+result.net;
+    if (universal) result.examples=shapeExamples(result,rules.allow,config);
     result.unpriced=rows.length-priced.length;
     result.mixed=!universal && priced.some(r=>!r.c.category && r.pool.some(i=>i.type===4) && !r.estimated);
     return result;
@@ -597,6 +695,190 @@
     return {covered,pending,facts};
   }
 
+  const areaPrice=r=>r.c.shape && !r.c.quality && !r.c.category && !r.estimated &&
+    !r.error && !r.uncertain && r.amount!=null;
+
+  // When both a priced shape and unpriced grey outlines can consume the
+  // same remaining grade tiles, allocate those tiles jointly. Conditional
+  // estimate only: prefer fitting the known lots, never invent a new one.
+  function allocateGrade(m,rows,context,rules,shown) {
+    if (!m?.universal || !m.fullSeen || m.hints?.length || m.ignored || m.excluded?.length) return m;
+    const grades=rows.filter(r=>r.estimated && r.c.quality && r.c.tiles!=null &&
+      !r.c.category && !r.c.shape && r.c.count==null && r.c.tiles>r.b.tiles);
+    if (grades.length!==1) return m;
+    const grade=grades[0], q=+grade.c.quality, left=grade.c.tiles-grade.b.tiles;
+    const shapes=rows.filter(r=>areaPrice(r) && r.n && r.pool.some(i=>i.rarity===q));
+    if (!shapes.length || left>12 || shapes.some((r,k)=>shapes.slice(k+1).some(t=>
+      r.pool.some(i=>t.ids.has(i.id))))) return m;
+    const inside=(g,r)=>r.ids.has(g.goods[0].id);
+    const mixed=g=>g.goods.some(i=>i.rarity===q) && g.goods.some(i=>i.rarity!==q);
+    const rest=m.lots.filter(g=>mixed(g) && !shapes.some(r=>inside(g,r)));
+    // Exact price conditioning uses the original choice objects as keys.
+    // Never replace those choices with a weaker joint estimate.
+    if (!rest.length || rows.some(r=>r.expected && rest.some(g=>g.goods.some(i=>r.expected.has(i))))) return m;
+    const unit=[1,...Array(left).fill(0)];
+    const merge=(a,b)=>a.map((_,t)=>a.slice(0,t+1).reduce((v,p,k)=>v+p*b[t-k],0));
+    let priced=unit;
+    const sources=[];
+    for (const r of shapes) {
+      const seen=m.lots.filter(g=>inside(g,r));
+      const missing=r.n-r.b.count;
+      if (missing<0 || missing>3) return m;
+      if (!missing && !seen.some(mixed)) continue;
+      const slots=[];
+      for (const g of seen) {
+        const choices=g.goods.map(i=>({p:i.p,price:i.price,tiles:mixed(g) && i.rarity===q ? cells(i) : 0}));
+        for (const _ of g.places) slots.push(choices);
+      }
+      if (missing) {
+        const fresh=r.pool.filter(i=>!shown.has(i.type) && rules.allow(i));
+        const model=global.CatalogTabs.modelDistribution(fresh,context.config);
+        if (!model) return m;
+        const choices=fresh.map(i=>({p:model.probabilities.get(i.id),price:i.price,tiles:i.rarity===q ? cells(i) : 0}));
+        for (let k=0;k<missing;k++) slots.push(choices);
+      }
+      const odds=global.MeanCombinations.priceByTiles(slots,r.amount,left);
+      if (!odds) return m;
+      priced=merge(priced,odds);
+      sources.push(name(r.c));
+    }
+    if (!sources.length) return m;
+    const slots=rest.flatMap(g=>g.places.map(()=>g));
+    const distributions=slots.map(g=>{
+      const p=sum(g.goods,i=>i.rarity===q ? i.p : 0), area=g.w*g.h;
+      return unit.map((_,t)=>t===0 ? 1-p : t===area ? p : 0);
+    });
+    const prefix=[priced], suffix=[unit];
+    for (const d of distributions) prefix.push(merge(prefix[prefix.length-1],d));
+    if (!prefix[slots.length][left]) return m;
+    for (const d of distributions.reverse()) suffix.push(merge(suffix[suffix.length-1],d));
+    const title=name(grade.c)+'还剩 '+left+' 格，结合 '+sources.join('、')+' 物品的总价估算概率';
+    let adjusted=false;
+    const lots=m.lots.map(g=>{
+      const k=slots.indexOf(g);
+      if (k<0) return g;
+      const others=merge(prefix[k],suffix[slots.length-1-k]);
+      // Unseen lots could still exist. This heuristic may shift probability,
+      // never declare a grey item certain on its own.
+      if (!others[left] || !others[left-g.w*g.h]) return g;
+      adjusted=true;
+      const goods=g.goods.map(i=>({...i,p:i.p*others[left-(i.rarity===q ? cells(i) : 0)]}));
+      return reweight(g,goods,title);
+    });
+    if (!adjusted) return m;
+    grade.allocation='已确认 '+grade.b.tiles+' 格。余下 '+left+' 格已结合 '+sources.join('、')+
+      ' 物品的总价分配给候选物品，暂不另补价';
+    return withLots(m,lots);
+  }
+
+  function shapeExamples(result,allow,config) {
+    if (!result.board?.count || result.warning) return [];
+    const {board,rows,shown}=result;
+    return rows.filter(r=>areaPrice(r) && r.c.mean?.mode==='full' && r.b.count).map(r=>{
+      const slots=board.lots.filter(g=>r.ids.has(g.goods[0].id)).flatMap(g=>{
+        const choices=g.goods.filter(i=>rows.every(t=>!t.fit || !t.ids.has(i.id) || t.fit.has(i)));
+        return g.places.map(()=>choices);
+      });
+      const hidden=r.pool.filter(i=>!shown.has(i.type) && allow(i) && rows.every(t=>{
+        if (!t.ids.has(i.id) || t===r) return true;
+        const count=t.c.count ?? (!t.estimated ? t.n : undefined);
+        if (count!=null && count<=t.b.count) return false;
+        if (t.c.tiles!=null) {
+          if (t.b.tiles+cells(i)>t.c.tiles) return false;
+          if (count===t.b.count+1 && t.b.tiles+cells(i)!==t.c.tiles) return false;
+        }
+        return t.c.total==null || t.b.minimum+i.price<=t.c.total;
+      })).map(i=>({...i,p:config.weights[i.id]}));
+      // A missing piece pinned down by another group occupies one of
+      // the unseen slots, not an extra slot. Avoid adding two constraints
+      // as two pieces when their scopes might intersect.
+      const extra=rows.filter(t=>t.remaining?.length && t.remaining.every(i=>r.ids.has(i.id)));
+      const required=extra.length===1 ? [extra[0].remaining] : [];
+      const fixed=[...slots,...required];
+      const rest=extra.length===1 ? hidden.filter(i=>!extra[0].ids.has(i.id)) : hidden;
+      return {shape:r.c.shape,average:coins(r.c.mean),seen:slots.length,
+        rows:r.rows,example(n,total){
+          if (n<fixed.length || n-slots.length>3) return null;
+          return global.MeanCombinations.boardExample([...fixed,...Array(n-fixed.length).fill(rest)],total);
+        }};
+    });
+  }
+
+  // A grade/category can be covered by the UNION of several paid shapes.
+  // Use the selected count, not a statistical count. A residual shape is
+  // compulsory only if the other pieces can fit the remaining tile budget.
+  function paidShapes(m,r,included,config,shown,ledger) {
+    if (!m?.universal || r.c.shape || !(r.c.quality || r.c.category) || r.estimated || r.uncertain) return;
+    const n=r.c.count ?? r.n, missing=n-r.b.count, room=r.c.tiles-r.b.tiles;
+    if (n==null || missing<0 || missing && !(room>0) || !missing && room>0) return;
+    const paid=included.filter(areaPrice);
+    if (!paid.length) return;
+    const cover=new Set(), outside=new Set();
+    let remaining=[];
+    const covered=i=>{
+      const row=paid.find(t=>t.ids.has(i.id));
+      if (!row) return false;
+      cover.add(row);
+      return true;
+    };
+    let fit;
+    if (missing) {
+      const sizes=new Set(r.pool.map(cells));
+      let possible=1n;
+      for (let k=1;k<missing;k++) {
+        let next=0n;
+        for (const size of sizes) next|=possible<<BigInt(size);
+        possible=next;
+      }
+      const options=r.pool.filter(i=>room>=cells(i) && (possible & (1n<<BigInt(room-cells(i)))));
+      if (!options.length || !options.every(covered)) return;
+      const capacity=sum([...cover],t=>(t.n ?? t.c.count)==null ? missing :
+        Math.max(0,(t.n ?? t.c.count)-t.b.count));
+      if (capacity+r.b.maxCount-r.b.count<missing) return;
+      // When one item remains, its area is known even without a location.
+      // Condition the visible prices on this extra slot. It never becomes
+      // a new board item, and its value belongs to its paid shape alone.
+      if (missing===1 && r.b.count===r.b.maxCount && m.fullSeen && !m.ignored && !m.excluded?.length) {
+        const h=r.marks[0];
+        const pool=options.filter(i=>!shown?.has(i.type) && (h?.kind==null || h.kind===i.type) &&
+          (h?.rarity==null || h.rarity===i.rarity) &&
+          (!h?.sizes?.length || h.sizes.includes(i.width+'×'+i.height)));
+        const model=global.CatalogTabs.modelDistribution(pool,config);
+        if (model) {
+          const goods=pool.map(i=>({...i,p:model.probabilities.get(i.id)}));
+          const lots=[...m.lots,{goods,places:[{}]}];
+          fit=global.Opening.condition({lots},r.c,r.amount);
+          if (fit===false) return;
+          if (fit) remaining=goods.filter(i=>fit.has(i));
+        }
+      }
+    }
+    for (const g of m.lots) {
+      if (!g.goods.every(i=>r.ids.has(i.id)) || covered(g.goods[0])) continue;
+      for (const i of g.goods) outside.add(i);
+    }
+    if (!cover.size || (outside.size && !fit)) return;
+    const title=[...cover].map(t=>name(t.c)).sort().join('、');
+    const rest=missing ? '，余 '+missing+' 件共 '+room+' 格' : '';
+    const last=remaining.length===1 ? remaining[0] : null;
+    const item=last && (last.name || last.candidates?.find(c=>c.gameId===last.confirmed)?.name ||
+      (last.candidates?.length===1 ? last.candidates[0].name : ''));
+    const inferred=last ? '，推算为'+(item ? '「'+item+'」' : '')+priceText(last.price) : '';
+    const start='已见 '+r.b.count+' 件'+rest+inferred;
+    let delta=0;
+    if (outside.size) {
+      if (included.some(t=>[...outside].some(i=>t.ids.has(i.id)))) return;
+      for (const e of ledger) if (e.opening && outside.has(e.i)) {
+        e.n=fit.get(e.i) || 0;
+        delta+=e.n*e.i.price-e.value;
+        e.value=e.n*e.i.price;
+      }
+    } else if (sum([...cover],t=>t.amount)<r.amount) return;
+    const detail=outside.size ? '这件已含在 '+room+' 格线索中，只校正其余已见物品' :
+      '均已含在 '+title+' 的货值中，不再补价';
+    return {delta,fit,remaining,explanation:start+'。'+detail};
+  }
+
   // Use the same overlap rules for the overall amount and its breakdown.
   // The latter runs on copies of prepared rows and never modifies the total.
   function reconcile(m,priced,catalog,config,universal,shown) {
@@ -609,7 +891,15 @@
     }
     // Exact totals take precedence over subsets. Use a fixed order for
     // crossing scopes, independent of which screen was scanned first.
-    const rank=r=>r.estimated ? 2 : universal ? (r.open ? 1 : 0) : r.c.category==='1' ? 0 : 1;
+    const rank=r=>{
+      if (r.estimated) return 5;
+      if (!universal) return r.c.category==='1' ? 0 : 1;
+      if (!r.c.shape && !r.c.quality && !r.c.category) return r.open ? 3 : 0;
+      // Disjoint shape prices can replace the board's entire prior, even
+      // downward. Do this before a crossing subtotal creates synthetic units.
+      // Manually selecting the default count must not reorder the ledger.
+      return areaPrice(r) ? 1 : 2;
+    };
     priced.sort((a,b)=>rank(a)-rank(b) ||
       (universal && a.estimated ? a.ids.size-b.ids.size : b.ids.size-a.ids.size) || key(a.c).localeCompare(key(b.c)));
     const included=[];
@@ -620,6 +910,13 @@
       if (prior) {
         r.delta=0;
         r.explanation='已包含在「'+name(prior.c)+'」里';
+        continue;
+      }
+      const contained=r.allocation ? {delta:0,explanation:r.allocation} :
+        paidShapes(m,r,included,config,shown,ledger);
+      if (contained) {
+        Object.assign(r,contained);
+        net+=r.delta;
         continue;
       }
       const hit=ledger.filter(e=>ids.has(e.i.id));
@@ -794,7 +1091,7 @@
       amount:known.length ? sum(known,p=>p.amount) : null,estimated:known.some(p=>p.estimated)};
   }
 
-  function mount({workspace,money,catalog,config}, form, recall, clear) {
+  function mount({workspace,money,catalog,config,onExamples}, form, recall, clear) {
     const data = book();
     const panel = document.createElement('aside');
     panel.id = 'round-panel';
@@ -928,10 +1225,11 @@
     const signed=v=>Math.abs(v)<epsilon ? '0 万' : (v>0 ? '＋' : '−')+priceText(Math.abs(v));
     function draw() {
       const result=combine(opening.current,data.groups.values(),{catalog,config,universal:true,
-        revealed:data.revealed,identified:data.identified,rounding:form.elements.rounding.value});
+        revealed:data.revealed,identified:data.identified,events:data.events,rounding:form.elements.rounding.value});
       const {base,net,rows,amount,warning}=result;
+      onExamples?.(result.examples || []);
       opening.preview(result.board);
-      const any=!!opening.current || rows.length>0 || data.revealed.length>0 || focusTypes.some(data.hasLabels);
+      const any=!!opening.current || result.notes.length>0 || rows.length>0 || data.revealed.length>0 || focusTypes.some(data.hasLabels);
       summary.hidden=!any;
       showCategories(result);
       summary.classList.toggle('is-warning',!!warning);
@@ -954,6 +1252,17 @@
       }
       summary.querySelector('.round-alert').textContent=tips.join(' ');
       body.replaceChildren();
+      for (const {e,title,text} of result.notes) {
+        const item=add(body,'article','','round-item');
+        const line=add(item,'div','','round-line');
+        add(line,'b',title);
+        const remove=add(line,'button','×','round-remove');
+        remove.title='移除'+title;
+        remove.setAttribute('aria-label',remove.title);
+        remove.onclick=()=>{data.removeEvent(e);draw();};
+        add(item,'small',text);
+      }
+      if (!rows.length && result.notes.length) return;
       if (!rows.length) {
         add(body,'p',opening.current ? '等待新线索' : '等待棋盘和文字线索','round-empty');
         add(body,'small',opening.current ? '打开「已有线索 → 记录」，读到的金额会自动扣重。' :

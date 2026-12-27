@@ -682,3 +682,140 @@ test('六金中被卡住的战术金转入棋盘后，战术总价与金色件�
   assert.ok(r.base>paused.base);
   near(r.net-paused.net,paused.base-r.base);
 });
+
+// Input is row, column, category, grade, width, height, optional catalogue ID.
+// Use the observed rectangles only. No end-of-round prices go into the model.
+function testBoard(rects,hints) {
+  const s=tracker(ctx);
+  const items=rects.map(([r,c,k,q,w,h,item_id])=>({...cell(r,c,k,q,w,h),item_id}));
+  s.ingest({items:[...items,...hints]},true);
+  return s.current();
+}
+
+const observedMean=value=>({mode:'full',value:String(value),unit:'coin'});
+
+test('跨多个轮廓的金色金额按剩余件数和格数扣重，示例必须保留已见两格金',()=>{
+  const m=testBoard([
+    [0,0,5,2,3,2],[0,6,0,2,2,1],[0,8,0,1,1,2],[0,10,1,1,2,1,'S_026'],
+    [1,6,2,null,2,3],[1,10,0,1,2,3],[2,2,1,2,1,2],[2,8,3,1,2,3],
+    [3,5,5,2,1,1],[4,2,5,2,1,1],[4,5,5,2,3,2],[4,10,4,2,2,1],
+    [5,2,5,2,1,1],[5,8,4,4,1,1],[5,9,5,2,3,2],[6,0,5,2,1,1],
+    [6,1,5,2,3,2],[6,4,1,0,2,2,'Z_021'],[6,6,1,1,1,1,'S_111'],[6,7,0,2,1,1],
+    [7,0,0,2,1,1],
+  ],[dash(0,3,null,2),dash(3,3,null,3),dash(5,0,null,4),dash(6,8,null,3)]);
+  const cs=[
+    {...open,shape:'a6',mean:observedMean(357394.44)},
+    {...open,shape:'1x1',mean:observedMean(25972.22)},
+    {...open,quality:'1',tiles:23,mean:observedMean(635666.67)},
+    {...open,category:'2',mean:observedMean(153750)},
+    {...open,quality:'2',tiles:53},{...open,quality:'3',tiles:7},
+    {...open,shape:'a2',mean:observedMean(212357.14)}
+  ];
+  const opts={...ctx,rounding:'nearest',revealed:[0,4,5]};
+  const v=combine(m,cs,opts);
+  assert.ok(!v.warning);
+  const gold=v.rows.find(r=>r.c.quality==='1');
+  assert.deepEqual([gold.n,gold.b.count,gold.b.tiles,gold.delta],[6,5,17,0]);
+  assert.match(gold.explanation,/余 1 件共 6 格/);
+  assert.match(gold.explanation,/相位桩.*140 万/);
+  for (const update of [{pick:6},{count:6}]) {
+    const chosen=cs.map(c=>c.quality==='1' ? {...c,...update} : c);
+    near(v.amount,combine(m,chosen,opts).amount);
+  }
+  const before=combine(m,cs.filter(c=>c.shape!=='a2'),opts);
+  const early=before.rows.find(r=>r.c.quality==='1');
+  const seen=m.lots.filter(g=>g.rarity===1 && g.w*g.h===2);
+  near(early.delta+seen.reduce((n,g)=>n+g.mean*g.places.length,0),960000);
+  const six=v.examples.find(e=>e.shape==='a6').example(9,3216550);
+  assert.ok(six.examples[0].goods.some(([i,k])=>i.id==='S_004' && k===1));
+  near(v.amount,combine(m,cs.slice().reverse(),opts).amount);
+  const partial=combine(m,cs.filter(c=>c.shape!=='a6'),opts);
+  assert.ok(partial.rows.find(r=>r.c.quality==='1').delta>0);
+  const group=v.examples.find(r=>r.shape==='a2');
+  assert.equal(group.seen,5);
+  assert.equal(group.example(4,1486500),null);
+  const {goods}=group.example(7,1486500).examples[0];
+  assert.equal(goods.reduce((n,[,k])=>n+k,0),7);
+  assert.equal(goods.reduce((n,[i,k])=>n+i.price*k,0),1486500);
+  assert.ok(goods.some(([i])=>i.id==='S_026'));
+  assert.ok(goods.every(([i])=>i.rarity!==0));
+});
+
+test('一格均价可以下调棋盘，最大件价和剩余金格只约束白框，不额外加价',()=>{
+  const m=testBoard([
+    [0,0,1,1,4,3],[0,6,3,2,3,3],[0,9,5,3,3,3],[2,4,2,1,1,2],
+    [2,5,null,2,1,2],[3,0,5,4,3,3],[3,3,5,1,1,2],[3,6,0,null,2,2],
+    [3,8,4,null,2,2],[3,10,5,2,2,1],[4,4,null,2,2,3],[4,10,5,3,1,1],
+    [4,11,5,1,1,2],[5,3,5,4,1,2],[5,6,null,2,2,3],[5,8,5,2,1,2],
+    [5,10,null,2,1,2],[6,0,null,2,1,2],[6,1,1,1,2,1],[6,11,1,1,1,2],
+    [7,1,null,2,2,3],[7,3,3,1,2,3],[7,5,2,null,1,2],[7,10,4,null,1,2],
+    [8,0,0,null,1,2],[8,6,1,2,1,2],[8,7,null,2,1,1],[8,11,3,2,1,1],
+    [9,7,3,2,1,1],
+  ],[dash(9,5,null,1)]);
+  const clues=[
+    {...open,shape:'a2',mean:observedMean(179371.88)},
+    {...open,shape:'1x1',mean:observedMean(58890)},
+    {...open,quality:'4',total:3000},{...open,quality:'1',tiles:33},
+    {...open,category:'5',mean:observedMean(28562.5)}
+  ];
+  const opts={...ctx,rounding:'nearest',revealed:[1,3,5],events:[
+    {kind:'gradeOutlines',value:'2'},{kind:'highestOutline',value:1,grade:1},
+    {kind:'largestPrice',value:480000}
+  ]};
+  const v=combine(m,clues,opts);
+  assert.ok(!v.warning);
+  const singles=v.rows.find(r=>r.c.shape==='1x1');
+  const prior=v.board.lots.filter(g=>g.w*g.h===1).reduce((n,g)=>n+g.mean*g.places.length,0);
+  assert.equal(singles.n,5);
+  assert.ok(singles.delta<0);
+  near(prior+singles.delta,294450);
+  const byShape=(w,h,kind)=>v.board.lots.find(g=>g.w===w && g.h===h && g.kind===kind);
+  near(byShape(4,3,1).mean,480000);
+  const audio=byShape(2,2,0);
+  const p=audio.goods.filter(i=>i.rarity===1).reduce((n,i)=>n+i.p,0);
+  assert.ok(p>0 && p<.5);
+  assert.ok(audio.goods.every(i=>[1,3].includes(i.rarity)));
+  assert.equal(v.rows.find(r=>r.c.quality==='1').delta,0);
+  near(v.amount,combine(m,clues.slice().reverse(),opts).amount);
+  assert.ok(v.amount<combine(m,clues,{...opts,events:[]}).amount);
+  near(v.amount,v.base+v.rows.reduce((n,r)=>n+r.delta,0));
+});
+
+test('只在完整棋盘暂定最高品质，后续实物可以推翻，删掉的线索不自动回写',()=>{
+  const b=book(), top={kind:'highestOutline',value:1};
+  b.ingest({boardEvents:[top,top]},true);
+  const board={items:[cell(0,0,5,1)],emptyCells:Array.from({length:119},(_,i)=>i+1)};
+  for (const sample of [{...board,covered:true},{items:board.items},{...board,items:[cell(0,0,5)]}]) {
+    b.ingest({board:sample},true);
+    assert.deepEqual(b.events,[top]);
+  }
+  b.ingest({board},true);
+  assert.equal(b.events[0].grade,1);
+  b.ingest({board:{items:[cell(0,0,5,1),dash(0,1,null,0)]}},true);
+  assert.equal(b.events[0].grade,undefined);
+  b.removeEvent(top);
+  b.ingest({boardEvents:[top]},true);
+  assert.deepEqual(b.events,[]);
+  b.clear();
+  b.ingest({boardEvents:[top]},true);
+  assert.deepEqual(b.events,[top]);
+});
+
+test('虚线只在完整棋盘确认该格为空后撤销，手动忽略不屏蔽同位置的实物',()=>{
+  const s=tracker(ctx), base=cell(3,0,0,3,2,2), red=dash(0,4,null,0);
+  const initial={items:[base,red]};
+  s.ingest(initial,true);
+  for (const board of [{items:[base]}, {items:[base],covered:true,emptyCells:[4]},
+                       {items:[cell(2,1,5,2)],emptyCells:[4]}]) {
+    s.ingest(board,true);
+    assert.equal(s.current().hints.length,1);
+  }
+  s.ingest({items:[base,cell(2,1,5,2)],emptyCells:[4]},true);
+  assert.equal(s.current().hints.length,0);
+  s.ingest(initial,true);
+  s.remove(red);
+  s.ingest(initial,true);
+  assert.equal(s.current().hints.length,0);
+  s.ingest({items:[base,cell(0,4,4,0)]},true);
+  assert.ok(s.current().raw.some(i=>i.col===4 && i.rarity===0));
+});

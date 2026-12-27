@@ -29,6 +29,18 @@ def board_crop(frame):
     return frame.resize(SIZE, Image.Resampling.BILINEAR, box=box)
 
 
+def _empty_cells(crop):
+    # A failed detection alone says nothing about a remembered dashed marker.
+    # Require the dark, neutral, unlit tile and its empty rim. In particular a
+    # black capture mask, dim blue fill, or a fragment of artwork is not empty.
+    rgb = np.asarray(crop).reshape(10, 100, 12, 100, 3)[:, 6:95:4, :, 6:95:4]
+    value = rgb.max(axis=4)
+    neutral = (value - rgb.min(axis=4)) < 12
+    blank = ((value >= 12) & (value <= 39) & neutral).mean(axis=(1, 3)) > .96
+    blank &= (value > 53).mean(axis=(1, 3)) < .006
+    return set(map(int, np.flatnonzero(blank)))
+
+
 def _scan(frame, record_open=False):
     crop = board_crop(frame)
     if crop is None:
@@ -42,7 +54,8 @@ def _scan(frame, record_open=False):
             np.mean(pixels[:, 1097:1103].min(axis=1) < 60) < .04 and
             np.mean(pixels[:, 1080:1100] > 80) > .85)
         scene = analyze_frame(crop, (0, 0, *SIZE), icons_dir=ICONS)
-    return bool(covered), scene["items"]
+        empty = set() if covered else _empty_cells(crop)
+    return bool(covered), scene["items"], empty
 
 
 def _auction_visible(frame):
@@ -110,7 +123,7 @@ def read_board(frame, record_open=False, *, check_screen=True):
     scanned = _scan(frame, record_open)
     if not scanned:
         return None
-    covered, detections = scanned
+    covered, detections, empty = scanned
     items = []
     for item in detections:
         # A clue panel masks part of column eleven and all of column twelve.
@@ -125,9 +138,14 @@ def read_board(frame, record_open=False, *, check_screen=True):
         if entry["partial"]:
             entry["w"] = entry["h"] = entry["item_id"] = None
         items.append(entry)
+        for y in range(entry["row"], entry["row"] + (entry["h"] or 1)):
+            for x in range(entry["col"], entry["col"] + (entry["w"] or 1)):
+                empty.discard(y * 12 + x)
     if not items:
         return None
     status = {} if covered else _round_status(frame)
+    if empty:
+        status["emptyCells"] = sorted(empty)
     return {"covered": covered, "items": items, **status}
 
 

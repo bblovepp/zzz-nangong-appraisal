@@ -106,6 +106,7 @@
     host.addEventListener('settlements-updated',() => {refreshStats(); compute();});
     let timer;
     const cache = {key:'',data:null};
+    let observed=[], catalogueKey='';
     function updateMode() {
       badges.forEach((badge,i) => badge.classList.toggle('selected-grade',selected(quality) === i));
       const full = mode.value === 'full', last = mode.value === 'lastDigit';
@@ -211,14 +212,23 @@
         element(cell,'small',method,'tile-method');
       }
     }
-    function combinationCell(cell, row, describe, index) {
-      if (!row.verified) {
+    function combinationCell(cell, row, describe, index, live) {
+      if (live && !live.rows.some(r=>r.count===row.n && row.lo===r.total)) {
+        element(cell,'span','与本局件数或占格不符','muted');
+        return;
+      }
+      const example=live?.example(row.n,row.lo);
+      if (live && !example) {
+        element(cell,'span','只反推出金额，尚未找到符合已见轮廓的示例','muted');
+        return;
+      }
+      if (!row.verified && !example) {
         element(cell,'span','外界限 · 暂未核实物品组合','muted');
         return;
       }
       const range = row.lo !== row.hi;
       const budget = index < 4 ? 80000 : 5000;
-      const groups = [{label:range ? '下限' : '',total:row.lo,...describe(row.lowWitness,row.lo,budget)}];
+      const groups = [{label:range ? '下限' : '',total:row.lo,...(example || describe(row.lowWitness,row.lo,budget))}];
       if (range) groups.push({label:'上限',total:row.hi,...describe(row.highWitness,row.hi,budget)});
       const first = groups[0];
       if (!range && row.n > 1 && first.complete && first.peakLow === first.peakHigh) {
@@ -226,7 +236,7 @@
       }
       const details = element(cell,'details',undefined,'mix-details');
       const summary = element(details,'summary');
-      element(summary,'span',range ? '上下限可拼出' : '可拼出','mix-state');
+      element(summary,'span',live ? '按已见轮廓' : range ? '上下限可拼出' : '可拼出','mix-state');
       const overview = element(summary,'span',undefined,'mix-overview');
       for (const group of groups) summarizeMix(overview,group);
       element(summary,'span','明细','mix-link');
@@ -263,7 +273,19 @@
           } else output = global.AvgEngine.solveTail(Object.assign({mode:mode.value,tail:value}, args));
           cache.key=key; cache.data=output;
         }
-        const {description,rows} = cache.data;
+        const {description}=cache.data;
+        const matched=full && scope.type===null && scope.rarity===null && scope.shape &&
+          observed.find(e=>e.shape===scope.shape && e.average===Number(value));
+        const live=matched && key!==catalogueKey ? matched : null;
+        const rows=live ? cache.data.rows.filter(row=>live.rows.some(r=>r.count===row.n && r.total===row.lo && row.lo===row.hi)) :
+          cache.data.rows;
+        if (matched) {
+          const line=element(results,'div',undefined,'live-row');
+          element(line,'b',live ? '本局已见 '+live.seen+' 件该轮廓' : '仅按目录试算，未核对本局');
+          const toggle=element(line,'button',live ? '查看纯目录试算' : '按本局轮廓反推','plain-link');
+          toggle.type='button';
+          toggle.onclick=()=>{catalogueKey=live ? key : '';compute();};
+        }
         if (!rows.length) {
           element(results,'p','当前价格、件数和占格条件下没有匹配项。请核对线索范围和小数精度。','hint');
           return;
@@ -278,7 +300,8 @@
         if (!full && low!==high) remarks.push('补上均价整数部分，可以继续缩小货值范围。');
         if (rows.some(r=>!r.verified)) remarks.push('标为“外界限”的行仅通过必要条件，收紧件数或占格可继续排除。');
         if (rows.some(r=>r.lo!==r.hi)) remarks.push('范围列出两端，中间金额仍需符合目录价格。');
-        if (rows.some(r=>r.verified)) remarks.push('点开看物品明细。同款可重复，示例按目录试算，先后顺序与概率无关。');
+        if (live) remarks.push('示例保留已见轮廓，仅展示一种凑价方式。未揭晓的物品仍是候选，不会额外计入棋盘。');
+        else if (rows.some(r=>r.verified)) remarks.push('点开看物品明细。示例仅按目录凑价，不代表本局识别结果。');
         element(results,'p',remarks.join(''),'hint');
 
         const describe = global.MeanCombinations.create(pool,args.maxArea);
@@ -286,7 +309,7 @@
         const scroller = element(results,'div',undefined,'table-wrap mean-scroll');
         const table = element(scroller,'table',undefined,'mean-table'), header = element(element(table,'thead'),'tr');
         if (rows.some(r => r.lo !== r.hi)) table.classList.add('has-ranges');
-        ['可能件数','预计占格','这组货值','目录组合 · 占格与物品示例'].forEach(title=>element(header,'th',title).scope='col');
+        ['可能件数','预计占格','这组货值',live ? '结合本局轮廓的组合示例' : '目录组合 · 占格与物品示例'].forEach(title=>element(header,'th',title).scope='col');
         const body = element(table,'tbody');
         const fragment=document.createDocumentFragment();
         for (const [index,row] of rows.entries()) {
@@ -294,7 +317,7 @@
           element(tr,'td',row.n+' 件');
           const areaCell = element(tr,'td',undefined,'tile-estimate');
           element(tr,'td',textRange(row.lo,row.hi));
-          const group = combinationCell(element(tr,'td'),row,describe,index);
+          const group = combinationCell(element(tr,'td'),row,describe,index,live);
           drawArea(areaCell,estimate(row.n,group));
         }
         body.append(fragment);
@@ -311,6 +334,12 @@
       form.reset();quality.value='2';mode.value='full';input.value='128,812.50';
       get('least').value='6';get('most').value='14';compute();
     });
+    compute.updateExamples=examples=>{
+      const changed=[...observed,...examples].some(e=>e.shape===shape.value);
+      observed=examples;
+      if (!observed.length) catalogueKey='';
+      if (changed && mode.value==='full' && !quality.value && !category.value && input.value.trim()) compute();
+    };
     updateMode();
     return compute;
   }

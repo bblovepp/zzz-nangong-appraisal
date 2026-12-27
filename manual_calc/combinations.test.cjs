@@ -111,3 +111,14 @@ test('小数和末位的两端各自给出符合筛选的物品', () => {
     }
   }
 });
+
+test('精确金额下按剩余格数加权，重复物品独立计入，金额无解时不硬套',()=>{
+  const {priceByTiles}=require('./combinations.js');
+  const choices=[{price:10,tiles:2,p:.2},{price:10,tiles:0,p:.3},{price:15,tiles:0,p:.5}];
+  const slots=[choices,choices];
+  const result=priceByTiles(slots,20,4);
+  for (const [k,p] of [.36,0,.48,0,.16].entries()) assert.ok(Math.abs(result[k]-p)<1e-10);
+  assert.deepEqual(priceByTiles(slots,30,2),[1,0,0]);
+  assert.equal(priceByTiles(slots,35,2),null);
+  assert.equal(priceByTiles([[choices[0]]],10,1),null);
+});

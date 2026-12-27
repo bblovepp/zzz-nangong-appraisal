@@ -16,6 +16,17 @@ def cell(col, kind, rarity=None, *, partial=False):
 
 
 class UniversalBoardTests(TestCase):
+    def test_only_positive_empty_cells_on_uncovered_board_can_clear_marks(self):
+        image = Image.new("RGB", (1200, 1000), "#19181b")
+        image.paste("#000000", (100, 0, 200, 100))  # masked
+        image.paste("#0e1627", (200, 0, 300, 100))  # dim blue
+        image.paste("#ca3024", (305, 5, 395, 12))  # partial border
+        items = [cell(4, 1, 1, partial=True), dict(cell(5, 3, 2), w=2, h=2)]
+        with patch("opening.analyze_frame", return_value=dict(items=items)):
+            board = read_board(image, check_screen=False)
+            self.assertEqual(set(board["emptyCells"]), set(range(120))-{1, 2, 3, 4, 5, 6, 17, 18})
+            self.assertNotIn("emptyCells", read_board(image, record_open=True, check_screen=False))
+
     def test_ambiguous_equipment_retains_only_a_clear_category(self):
         tied = [(.68, "second", 2), (.74, "first", 2), (.37, "other", 1)]
         self.assertEqual(_resolve_art(tied), (None, 2, .74))

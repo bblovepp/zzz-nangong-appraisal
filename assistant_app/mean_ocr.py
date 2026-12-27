@@ -225,6 +225,25 @@ def _reveal(sentence):
             return ("identified" if match["labels"] else "revealed"), category
 
 
+# These journal events constrain existing lots. A sampled price must never
+# become a group total or an additional item in the monetary ledger.
+def _board_event(sentence):
+    label = r"(?:公共|个人|私密|[竞竟]拍|抢拍)线索:"
+    subject = r"[藏臧癥藩譴繾]?品"
+    random_one = r"[随髓]机"
+    price = re.fullmatch(label + random_one + r"1[件恽]占[格相]最多" + subject +
+                         r"的价值为([1-9]\d{0,2}(?:,\d{3})+|[1-9]\d{2,6})[。.]?", sentence)
+    if price:
+        return ("largestPrice", int(price[1].replace(",", "")))
+    grade = re.fullmatch(label + r"显[示烁燎]?(?:所有|全部)([ZSABC])级" +
+                         subject + r"的" + _OUTLINE_INFO + r"[。.]?", sentence)
+    if grade:
+        return ("gradeOutlines", _QUALITY[grade[1]])
+    if re.fullmatch(label + random_one + r"显[示烁燎]1[件恽]最高品质(?:的?" +
+                    subject + r")?的(?:[轮鸵驼]廓|完整信息)[。.]?", sentence):
+        return ("highestOutline", 1)
+
+
 def _completed_reveal(sentence):
     # A round-one journal can contain a single entry. Only past-tense
     # confirmations are safe without the surrounding record layout.
@@ -706,6 +725,11 @@ def read_mean_clues(image: Image.Image) -> dict:
     facts = _round_facts(texts, ordered)
     if facts:
         result["facts"] = facts
+    if ordered:
+        _, events = _confirmed_rows(texts, _board_event)
+        seen = dict.fromkeys(event for _, event in events)
+        if seen:
+            result["boardEvents"] = [dict(kind=k, value=v) for k, v in seen]
     _, reveals = _confirmed_rows(texts, _reveal if ordered else _completed_reveal)
     for key in ("revealed", "identified"):
         types = sorted({category for _, (kind, category) in reveals if kind == key})
@@ -741,6 +765,9 @@ def read_mean_clues(image: Image.Image) -> dict:
             message = "画面里有总占格数线索。要反推件数，请选择含「平均单件价值」的线索。"
     elif facts:
         message = "已读到数量或占格，详见本局汇总。"
+    elif result.get("boardEvents"):
+        result["recognizedInfo"] = True
+        message = "已读到轮廓线索，详见本局汇总。"
     elif result.get("revealed") or result.get("identified"):
         result["recognizedInfo"] = True
         message = "已读到整类揭示线索，详见六类小计。"

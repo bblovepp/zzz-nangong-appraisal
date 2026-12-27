@@ -261,7 +261,7 @@ main:has(#workspace.has-round),body:has(#workspace.has-round) .mast-inner{max-wi
 .tile-3{--paper:#d3e7fc;--edge:#85afd5;--print:#17517d}
 .tile-4{--paper:#d7f3da;--edge:#86b393;--print:#1c643b}
 .tile-invalid{--paper:#ffeed7;--edge:#c46c34;--print:var(--warn)}
-.grid-hint{border-style:dashed;background:color-mix(in srgb,var(--paper) 40%,white);cursor:help}
+.grid-hint{border-style:dashed;background:color-mix(in srgb,var(--paper) 40%,white);cursor:pointer;padding:0}
 .grid-lot.tile-inferred{border:1px dashed var(--print);background-image:repeating-linear-gradient(135deg,transparent 0 4px,#ffffff80 4px 7px)}
 .inferred-row{font-size:12px;color:var(--green);line-height:1.5;flex-wrap:wrap;gap:0 6px}
 .inferred-row span::before{content:"";display:inline-block;vertical-align:-2px;width:12px;height:12px;margin-right:5px;border:1px dashed currentColor;border-radius:3px;background:repeating-linear-gradient(135deg,#cae6d6 0 3px,#fff 3px 5px)}

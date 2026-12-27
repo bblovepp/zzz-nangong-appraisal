@@ -59,7 +59,7 @@
     let historyUpdated = false;
     const watch = find('[data-watch]'), interval = find('[data-interval]');
     const watchState = find('[data-watch-state]'), fill = find('[data-autofill]');
-    const round = global.RoundSummary.mount(context,form,recall,clearRound);
+    const round = global.RoundSummary.mount({...context,onExamples:compute.updateExamples},form,recall,clearRound);
     let watching = false, epoch = 0, timer;
     function report(text) {
       watchState.hidden = false;

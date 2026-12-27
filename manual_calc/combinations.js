@@ -170,7 +170,82 @@
     return describe;
   }
 
-  global.MeanCombinations = {create, stats, updateStats, areaEstimator, baseBoardCount,
+  // Produce a single witness for one shape, keeping each known position
+  // (including duplicates) in its own slot. Failure within this work budget
+  // is inconclusive; never show a catalogue-only witness as a board match.
+  function boardExample(slots,total) {
+    if (!slots.length || slots.some(a=>!a.length)) return null;
+    const choices=slots.map(a=>{
+      const byPrice=new Map();
+      for (const i of a) if (!byPrice.has(i.price) || byPrice.get(i.price).p<i.p) byPrice.set(i.price,i);
+      return [...byPrice.values()].sort((a,b)=>b.p-a.p);
+    }).sort((a,b)=>a.length-b.length);
+    const n=choices.length, min=[...Array(n),0], max=min.slice();
+    for (let k=n-1;k>=0;k--) {
+      min[k]=min[k+1]+Math.min(...choices[k].map(i=>i.price));
+      max[k]=max[k+1]+Math.max(...choices[k].map(i=>i.price));
+    }
+    const path=[], failed=choices.map(()=>new Set());
+    let budget=300000;
+    function visit(k,left) {
+      if (k===n) return left===0;
+      if (left<min[k] || left>max[k] || failed[k].has(left)) return false;
+      for (const i of choices[k]) {
+        if (--budget<0) return false;
+        path[k]=i;
+        if (visit(k+1,left-i.price)) return true;
+      }
+      failed[k].add(left);
+      return false;
+    }
+    if (!visit(0,total)) return null;
+    const quantities=new Map(), mix=new Map();
+    for (const i of path) {
+      const entry=quantities.get(i.id) || [i,0];
+      entry[1]++;
+      quantities.set(i.id,entry);
+      mix.set(i.rarity,(mix.get(i.rarity)||0)+1);
+    }
+    return {kind:'rarity',complete:false,examples:[{
+      goods:[...quantities.values()].sort(([a],[b])=>b.price-a.price),
+      mix:[...mix].sort(([a],[b])=>a-b),area:path.reduce((n,i)=>n+cells(i),0)
+    }]};
+  }
+
+  // Joint likelihood of an exact group value and an outstanding number of
+  // tiles of one quality. Each slot is a distinct object, not a catalogue
+  // entry. Keep repeated lots independent and prune unreachable price sums.
+  function priceByTiles(slots,total,limit) {
+    if (!Number.isSafeInteger(total) || total<=0 || limit<0 || limit>120 ||
+        !slots.length || slots.some(a=>!a.length)) return null;
+    const stride=total+1;
+    const order=slots.slice().sort((a,b)=>a.length-b.length);
+    const bounds=order.map(a=>[Math.min(...a.map(i=>i.price)),Math.max(...a.map(i=>i.price))]);
+    let lo=bounds.reduce((n,b)=>n+b[0],0), hi=bounds.reduce((n,b)=>n+b[1],0);
+    let mass=new Map([[0,1]]), budget=8000000;
+    for (const [j,choices] of order.entries()) {
+      lo-=bounds[j][0]; hi-=bounds[j][1];
+      const next=new Map();
+      if ((budget-=mass.size*choices.length)<0) return null;
+      for (const [key,weight] of mass) {
+        const price=key%stride, used=(key-price)/stride;
+        for (const i of choices) {
+          const value=price+i.price, tiles=used+i.tiles;
+          if (value+lo>total || value+hi<total || tiles>limit) continue;
+          const k=tiles*stride+value;
+          next.set(k,(next.get(k)||0)+weight*i.p);
+          if (next.size>160000) return null;
+        }
+      }
+      if (!next.size) return null;
+      mass=next;
+    }
+    const odds=Array.from({length:limit+1},(_,k)=>mass.get(k*stride+total)||0);
+    const scale=odds.reduce((a,b)=>a+b,0);
+    return scale ? odds.map(p=>p/scale) : null;
+  }
+
+  global.MeanCombinations = {create, stats, updateStats, areaEstimator, baseBoardCount, priceByTiles, boardExample,
     get countAll() {return countAll;}, get meanAll() {return meanAll;}, get boardCount() {return boardCount;}};
   if (typeof module !== 'undefined' && module.exports) module.exports = global.MeanCombinations;
 })(typeof globalThis === 'undefined' ? window : globalThis);

@@ -20,6 +20,28 @@ def read_layout(passes, boxes=None):
 
 
 class MeanClueTests(unittest.TestCase):
+    def test_journal_events_constrain_board_without_adding_group_prices(self):
+        lines = [line(15, "竞拍线索：显示所有A级藏品的轮廓。"),
+                 line(42, "个人线索：随机显示1件最高品质的藏品的轮廓。"),
+                 line(70, "公共线索：髓机1件占相最多癥品的价值为480,000。")]
+        events = [dict(kind="gradeOutlines", value="2"),
+                  dict(kind="highestOutline", value=1),
+                  dict(kind="largestPrice", value=480000)]
+        result = read_layout([lines, lines])
+        self.assertEqual(result["boardEvents"], events)
+        self.assertFalse(result["candidates"])
+        self.assertNotIn("facts", result)
+        self.assertNotIn("boardEvents", read_layout([lines, []]))
+        other = lines[:2]+[line(70, "公共线索：随机1件占格最多藏品的价值为430,000。")]
+        self.assertEqual(read_layout([lines, other])["boardEvents"], events[:2])
+
+    def test_unpurchased_or_ambiguous_clues_do_not_constrain_board(self):
+        lines = [line(15, "显示所有A级藏品的轮廓。"),
+                 line(36, "个人线索：随机显示1件最高品质的藏品的品类。"),
+                 line(58, "公共线索：随机1件占格最多藏品的价值为？"),
+                 line(80, "竞拍线索：随机2件占格最多藏品的价值为480,000。")]
+        self.assertNotIn("boardEvents", read_layout([lines, lines]))
+
     def test_round_information_keeps_count_mean_total_and_tiles_distinct(self):
         lines = [line(15, "公共线索：所有S级藏品的平均单件价值为610,384.62。"),
                  line(38, "抢拍线索：所有S级臧品的总数量为13件。"),

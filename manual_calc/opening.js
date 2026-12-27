@@ -120,6 +120,7 @@
 
   const pos = i => i.row*12+i.col;
   const rect = i => [i.row,i.col,i.w,i.h].join('/');
+  const marker = i => 'hint/'+pos(i);
   const label = i => (i.row+1)+' 行 '+(i.col+1)+' 列';
   const tags = ['kind','rarity','item_id'];
   const fits = (g,i) => g.width===i.w && g.height===i.h &&
@@ -243,8 +244,18 @@
         problem=issue;
         return true; // The incoming frame was not committed, even partially.
       }
+      // Forget a stray mark only on positive evidence that this very cell
+      // is blank. A missing detection, a covered journal or a partial scan
+      // must not erase an earlier reveal, nor can a blank remove a solid.
+      if (!board.covered && board.emptyCells?.length &&
+          next.every(a=>incoming.some(b=>!b.partial && rect(a)===rect(b)))) {
+        const empty=new Set(board.emptyCells);
+        for (let k=marks.length-1;k>=0;k--) if (empty.has(pos(marks[k]))) marks.splice(k,1);
+      }
       for (const i of incoming) {
         if (!i.partial || (i.kind==null && i.rarity==null)) continue;
+        if (automatic && omits.has(marker(i))) continue;
+        if (!automatic) omits.delete(marker(i));
         const hint={row:i.row,col:i.col,kind:i.kind??null,rarity:i.rarity??null};
         const index=next.findIndex(a=>covers(a,i));
         if (index>=0) {
@@ -266,6 +277,11 @@
       return same!==JSON.stringify([items,hints,covered,problem,ignored.size]);
     }
     function remove(loc) {
+      if (loc.inferredOutline || !loc.w) {
+        hints=hints.filter(a=>pos(a)!==pos(loc));
+        ignored.add(marker(loc));
+        return;
+      }
       const id=rect(loc);
       items=items.filter(a=>rect(a)!==id);
       manual.delete(id);
@@ -337,7 +353,8 @@
     function filteredTypes(g) {
       if (!g?.reasons?.length) return '';
       const remaining=[...new Set(g.goods.map(i=>types[i.type].slice(0,2)))].join('、');
-      return g.reasons.join('，')+'。从 '+g.originalCount+' 款中筛出 '+g.goods.length+' 款，按'+remaining+'估价。';
+      const sizes=g.originalCount>g.goods.length ? '从 '+g.originalCount+' 款中筛出 '+g.goods.length+' 款，' : '';
+      return g.reasons.join('，')+'。'+sizes+'按'+remaining+'估价。';
     }
     function detail(parent,loc,g) {
       const el=add(parent,'section','','live-detail');
@@ -353,8 +370,14 @@
         if (g.geometry) add(el,'small',g.geometry,'live-filter');
         if (g.reasons?.length) add(el,'small',filteredTypes(g),'live-filter');
         goods(el,g);
+      } else if (!loc.w) {
+        add(el,'small',loc.sizes?.length ? '可放 '+loc.sizes.join('、')+'，未单独计价。' :
+          '轮廓未定，未单独计价。');
       } else add(el,'small','与目录不符，当前没有计入。','warn');
-      if (loc.inferredOutline) return;
+      if (loc.inferredOutline || !loc.w) {
+        action(el,'忽略这条虚线','ignore-lot',()=>{state.remove(loc);selected='';edit();});
+        return;
+      }
       const actions=add(el,'div','','correct-lot');
       const list=add(actions,'select');
       list.setAttribute('aria-label','更正此位置的物品');
@@ -376,7 +399,7 @@
       plane.setAttribute('aria-label','富豪场已知棋盘，点选计价物品查看明细，斜纹为推断轮廓');
       const byCell=new Map();
       for (const g of m?.lots || []) for (const place of g.places) byCell.set(pos(place),g);
-      const selectedLot=m?.raw.find(i=>rect(i)===selected);
+      const selectedLot=m?.raw.find(i=>rect(i)===selected) || m?.hints.find(i=>marker(i)===selected);
       if (!selectedLot) selected='';
       function locate(el,i) {
         el.style.gridColumn=(i.col+1)+' / span '+(i.w||1);
@@ -408,7 +431,9 @@
         if (i.manual) cell.classList.add('tile-pinned');
       }
       for (const i of m?.hints || []) {
-        const cell=add(plane,'span',abbr[i.kind] || grade[i.rarity] || '?','grid-hint tile-'+(i.rarity??'plain'));
+        const cell=action(plane,abbr[i.kind] || grade[i.rarity] || '?','grid-hint tile-'+(i.rarity??'plain'),
+          ()=>choose(marker(i)));
+        cell.setAttribute('aria-pressed',String(selected===marker(i)));
         const sizes=i.sizes?.length ? ' · 可放 '+i.sizes.join('、') :
           i.sizes ? ' · 暂无匹配轮廓，请核对' : '';
         cell.title=label(i)+' · '+desc(i)+sizes+'，未单独计价';
