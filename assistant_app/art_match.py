@@ -103,6 +103,7 @@ def _similarity(template, board):
 def match_art(rgb, dims, rarity, icons_dir=None):
     """Return (catalog ID, category, match score) or None for uncertain art.
 
+    A close tie within a single category keeps the category but leaves ID unset.
     rgb contains one complete item rectangle, in RGB order, including its rim.
     dims is (width in cells, height in cells); rarity is 0=Z through 4=C.
     """
@@ -134,8 +135,18 @@ def match_art(rgb, dims, rarity, icons_dir=None):
         template = _template(folder, item_id)
         if template is not None:
             scores.append((_similarity(template, board), item_id, kind))
-    scores.sort(reverse=True)
-    if not scores or scores[0][0] < .64 or (len(scores) > 1 and scores[0][0] - scores[1][0] < .10):
+    return _resolve_art(scores)
+
+
+def _resolve_art(scores):
+    if not scores:
         return None
-    score, item_id, kind = scores[0]
-    return item_id, kind, score
+    score, item_id, kind = max(scores)
+    if score < .64:
+        return None
+    # Similar models of the same equipment can share most of the artwork.
+    # Apply the separation threshold to every contender, not just the runner-up.
+    close = [(other, category) for s, other, category in scores if score - s < .10]
+    if any(category != kind for _, category in close):
+        return None
+    return item_id if len(close) == 1 else None, kind, score

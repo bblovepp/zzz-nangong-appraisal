@@ -5,8 +5,9 @@ import cv2
 import numpy as np
 from PIL import Image
 
+from art_match import _resolve_art
 from opening import read_board
-from vision import _classify_icon, _soft_glyph, glyphs
+from vision import _classify_icon, _soft_glyph, _solid, glyphs
 
 
 def cell(col, kind, rarity=None, *, partial=False):
@@ -15,6 +16,25 @@ def cell(col, kind, rarity=None, *, partial=False):
 
 
 class UniversalBoardTests(TestCase):
+    def test_ambiguous_equipment_retains_only_a_clear_category(self):
+        tied = [(.68, "second", 2), (.74, "first", 2), (.37, "other", 1)]
+        self.assertEqual(_resolve_art(tied), (None, 2, .74))
+        self.assertIsNone(_resolve_art(tied + [(.65, "near", 0)]))
+        self.assertIsNone(_resolve_art([(.63, "weak", 2)]))
+        self.assertIsNone(_resolve_art([]))
+        self.assertEqual(_resolve_art([(.81, "first", 2), (.68, "second", 2)]),
+                         ("first", 2, .81))
+
+    def test_bright_glyph_near_one_edge_does_not_break_a_continuous_rim(self):
+        hsv = np.zeros((100, 100, 3), np.uint8)
+        v = hsv[:, :, 2]
+        v[4:-4, 4:-4] = 180
+        v[10:-10, 10:-10] = 100
+        v[-18:-13, 30:70] = 148
+        self.assertTrue(_solid(hsv))
+        v[-10:-4, 30:50] = 100
+        self.assertFalse(_solid(hsv))
+
     def test_ignore_dimmed_dialog(self):
         with patch('opening.analyze_frame') as analyze:
             self.assertIsNone(read_board(Image.new('RGB', (1920, 1080), '#333333')))

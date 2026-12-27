@@ -245,13 +245,17 @@ def _solid(zone):
     # Contrast with nearby fill is measured along each side. A dashed frame has
     # repeated missing segments; a game overlay can hide one side of an outline.
     coverage = []
+    continuous = []
     for edge in (v, v[::-1], v.T, v.T[::-1]):
         band = edge[2:10, 12:-12].max(axis=0)
         fill = np.median(edge[13:18, 12:-12], axis=0)
         contrast = band - fill
         cutoff = max(16, .55 * float(np.percentile(contrast, 80)))
         coverage.append(float(np.mean(contrast > cutoff)))
-    return min(coverage) >= .84
+        continuous.append(float(np.mean(contrast > 16)))
+    # A bright glyph close to one edge can raise the fill sample there.
+    # Require a continuous rim even on that side, and three strong sides.
+    return min(coverage) >= .84 or (min(continuous) >= .94 and sorted(coverage)[1] >= .92)
 
 
 def analyze_frame(image: Image.Image, board_rect=None, *, icons_dir=None):

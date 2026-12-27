@@ -319,7 +319,7 @@ main:has(#workspace.has-round),body:has(#workspace.has-round) .mast-inner{max-wi
 .focus-breakdown span{text-align:right}
 .focus-breakdown p{margin:5px 0 0;border-top:1px solid var(--line);padding-top:5px;font-size:12px}
 @media (max-height:720px),(max-width:980px){
-  #round-panel .round-result{max-height:38vh;overflow-y:auto;flex-shrink:0}
+  #round-panel .round-result{max-height:42vh;padding-block:6px;overflow-y:auto;flex-shrink:0}
   .focus-summary{padding-top:5px;margin-top:5px}.focus-columns{margin-top:3px;row-gap:4px}
 }
 @media (max-width:400px){

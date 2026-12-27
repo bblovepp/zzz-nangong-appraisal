@@ -265,8 +265,8 @@
     const name=i=>i.name || i.candidates?.[0]?.name || i.id;
     const desc=i=>[rarities[i.rarity],types[i.kind],i.w ? i.w+'×'+i.h : '局部'].filter(Boolean).join(' · ');
     const card=add(host,'section','','live-board');
-    let last=null, selected='', listing=false, expanded=false;
-    function edit() {last=state.current();render();onEdit();}
+    let last=null, preview=null, selected='', listing=false, expanded=false;
+    function edit() {last=state.current();onEdit();}
     function choose(key) {selected=selected===key ? '' : key;expanded=false;render();}
     function goods(parent,g) {
       const grid=add(parent,'div','','opening-goods live-goods');
@@ -309,7 +309,7 @@
       action(actions,'忽略此物品','ignore-lot',()=>{state.remove(loc);selected='';edit();});
     }
     function render() {
-      const m=last;
+      const m=preview || last;
       card.replaceChildren();
       const header=add(card,'div','','live-row live-title');
       add(header,'b','已见棋盘');
@@ -347,13 +347,13 @@
       }
       for (const i of m?.hints || []) {
         const cell=add(plane,'span',abbr[i.kind] || grade[i.rarity] || '?','grid-hint tile-'+(i.rarity??'plain'));
-        cell.title=label(i)+' · '+desc(i)+'，轮廓未完整，暂不计价';
+        cell.title=label(i)+' · '+desc(i)+'，仅用于核对件数，不单独计价';
         locate(cell,i);
       }
       if (!m?.raw.length && !m?.hints.length) add(plane,'span','等待棋盘画面','grid-prompt');
       const foot=add(card,'div','','live-row board-legend');
       const locked=m?.lots.reduce((a,g)=>a+(g.goods.every(i=>i.price===g.goods[0].price)?g.places.length:0),0)||0;
-      add(foot,'span',m?.count ? '定价 '+locked+' 件 · 估价 '+(m.count-locked)+' 件' : '实线计价，虚线只标位置');
+      add(foot,'span',m?.count ? '定价 '+locked+' 件 · 估价 '+(m.count-locked)+' 件' : '实线计价，虚线核对件数');
       if (m?.raw.length) {
         const toggle=action(foot,listing?'收起明细':'逐件明细','plain-link',()=>{listing=!listing;render();});
         toggle.setAttribute('aria-expanded',String(listing));
@@ -379,13 +379,18 @@
     render();
     return {
       get current(){return last;},
+      // Keep inferred exclusions out of the tracker. Removing the clue
+      // must restore the original probabilities, even in an open detail.
+      preview(board) {
+        preview=board || last;
+        render();
+      },
       ingest(board,automatic) {
         if (!state.ingest(board,automatic)) return false;
         last=state.current();
-        render();
         return true;
       },
-      reset(){state.reset();last=null;selected='';listing=false;expanded=false;render();}
+      reset(){state.reset();last=preview=null;selected='';listing=false;expanded=false;render();}
     };
   }
   global.Opening = {estimate,mount,conflict,bounds,matches,condition,tracker};

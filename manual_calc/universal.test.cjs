@@ -248,3 +248,103 @@ test('价格已知而数量未知时不编造件数，至少件数与约数分�
   assert.equal(t.approxCount,true);
   assert.ok(t.count>=1);
 });
+
+const dash=(row,col,kind,rarity)=>({...cell(row,col,kind,rarity),w:null,h:null,partial:true});
+const sixGold={...open,quality:'1',count:6};
+const equipmentTotal={...open,category:'2',total:1570000};
+function goldBoard() {
+  const s=tracker(ctx);
+  const items=[cell(0,1,1,1,4,3),cell(1,7,4,1),cell(2,7,1,1,1,2),cell(3,6,1,1),
+    cell(0,5,2,0,2,3),dash(0,0,2,1),dash(4,6,2,1)];
+  s.ingest({items},true);
+  return {s,items};
+}
+
+test('4 件实线金和战术总价内 2 件虚线金已齐，重复识别和顺序不影响净增',()=>{
+  const {s,items}=goldBoard();
+  const value=s.current().lots.filter(g=>g.rarity===1).reduce((v,g)=>v+g.mean*g.places.length,0);
+  for (const order of [[sixGold,equipmentTotal],[equipmentTotal,sixGold]]) {
+    s.ingest({items:[...items,...items],covered:true},true);
+    assert.equal(s.current().hints.length,2);
+    const r=run(s,order);
+    assert.ok(!r.warning);
+    const gold=r.rows.find(t=>t.c.quality==='1');
+    assert.equal(gold.delta,0);
+    assert.match(gold.explanation,/实线 4 件.*虚线 2 件.*6 件，已齐.*战术装备总价/);
+    const part=r.focus.parts.find(p=>p.type===2);
+    assert.deepEqual([part.count,part.minCount,part.amount],[3,true,1570000]);
+    near(r.amount,value+1570000);
+    near(r.amount,run(s,[equipmentTotal]).amount);
+    near(r.amount,r.focus.amount);
+    near(r.net,r.rows.reduce((n,t)=>n+t.delta,0));
+  }
+  assert.match(run(s,[{...sixGold,count:5},equipmentTotal]).warning,/已见 6 件/);
+  const seven=run(s,[{...sixGold,count:7},equipmentTotal]);
+  const pool=catalog.filter(i=>i.rarity===1 && i.type!==2);
+  near(seven.rows[0].delta,CatalogTabs.modelDistribution(pool,config).mean);
+});
+
+test('虚线转为实线时只移动一次金额，补上同类总价后替换原估价',()=>{
+  const {s,items}=goldBoard();
+  const clues=[sixGold,equipmentTotal];
+  const start=run(s,clues).amount;
+  const avg=CatalogTabs.modelDistribution(catalog.filter(i=>i.rarity===1 && i.type===2),config).mean;
+  near(run(s,[sixGold]).net,avg*2);
+  for (const [j,mark] of items.slice(-2).entries()) {
+    s.ingest({items:[cell(mark.row,mark.col,2,1)]},true);
+    s.ingest({items:[mark]},true);
+    assert.equal(s.current().hints.length,1-j);
+    near(run(s,[sixGold]).net,avg*(1-j));
+    const r=run(s,clues);
+    assert.equal(r.rows[0].delta,0);
+    near(r.amount,start);
+    assert.equal(r.focus.parts.find(p=>p.type===2).count,3);
+  }
+  s.reset();
+  assert.equal(s.current().hints.length,0);
+  assert.ok(run(s,[sixGold]).net>0);
+});
+
+test('已齐后其他轮廓排除金色，候选调整归入已见估价，移除件数恢复',()=>{
+  const {s}=goldBoard();
+  s.ingest({items:[cell(6,0,1,null,2,2)]},true);
+  const orig=run(s,[equipmentTotal]);
+  const r=run(s,[sixGold,equipmentTotal]);
+  const lot=r.board.lots.find(g=>g.w===2 && g.h===2);
+  assert.ok(lot.goods.length && lot.goods.every(i=>i.rarity!==1));
+  near(lot.goods.reduce((a,i)=>a+i.p,0),1);
+  assert.equal(r.rows[0].delta,0);
+  assert.ok(r.base<orig.base);
+  near(r.net,orig.net);
+  near(r.base+r.net,r.amount);
+  near(run(s,[equipmentTotal]).base,orig.base);
+});
+
+test('有价线索只覆盖交集，未知品质、无关品类和未知形状都不凭空扣件',()=>{
+  const s=tracker(ctx);
+  const marks=[dash(0,0,2,null),dash(4,6,0,1),dash(8,8,null,1)];
+  s.ingest({items:marks},true);
+  assert.equal(run(s).hasValue,false);
+  const a=run(s,[equipmentTotal,{...sixGold,count:2}]);
+  assert.ok(!a.warning && a.rows[1].delta>0);
+  assert.doesNotMatch(a.rows[1].explanation,/已齐/);
+  assert.ok(run(s,[{...sixGold,shape:'2x2',count:1}]).net>0);
+  const b=run(s,[{...open,category:'0',total:400000},{...sixGold,count:2}]);
+  assert.ok(!b.warning && b.rows[1].delta>0);
+  assert.match(b.rows[1].explanation,/虚线 1 件.*音像文件总价/);
+});
+
+test('其他品质也按已计件数扣重，虚线单独出现不计价，品类均价不遗漏已知虚线',()=>{
+  const s=tracker(ctx);
+  s.ingest({items:[dash(3,7,0,2)]});
+  const audio={...open,category:'0'};
+  const p={...open,quality:'2',count:1};
+  const r=run(s,[p,{...audio,total:450000}]);
+  near(r.amount,450000);
+  assert.equal(r.rows[0].delta,0);
+  assert.equal(r.focus.parts[1].count,1);
+  const average={...audio,mean:{...audio,unit:'coin',mode:'full',value:'50500'}};
+  assert.equal(run(s,[average,p]).rows[1].delta,0);
+  s.ingest({items:[dash(5,0,0,2),dash(5,5,0,2),dash(9,7,0,2)]});
+  assert.ok(run(s,[average]).rows[0].n>=4);
+});

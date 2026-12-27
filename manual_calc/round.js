@@ -140,8 +140,19 @@
   const epsilon = 1e-7;
   const sum = (a,f) => a.reduce((s,v)=>s+f(v),0);
 
+  // The tracker keeps one mark per position and removes it as soon as
+  // a real rectangle covers it. A mark never establishes a size or a price.
+  function marked(h,c) {
+    return !c.shape && (!c.category || h.kind===+c.category) &&
+      (!c.quality || h.rarity===+c.quality);
+  }
+  function marksIn(m,c) {
+    return m?.universal ? (m.hints || []).filter(h=>marked(h,c)) : [];
+  }
+
   function prepare(c,m,context) {
     const b=global.Opening.bounds(m,c);
+    const marks=marksIn(m,c);
     const exactCount=b.exhaustive && b.count===b.maxCount;
     const scope={...c};
     if (exactCount) {
@@ -150,7 +161,7 @@
     }
     // A low-count solution cannot be real if its total is below the minimum
     // price of the collection outlines that must be in this clue.
-    let lower=b.count, upper=b.exhaustive ? b.maxCount : 120;
+    let lower=b.count+marks.length, upper=b.exhaustive ? b.maxCount : 120;
     if (c.mean?.mode==='full') {
       const average=coins(c.mean);
       lower=Math.max(lower,Math.ceil(b.minimum/(average+.01)));
@@ -158,7 +169,7 @@
     }
     const areaLimit=120-(m?.tiles || 0)+b.maxTiles;
     let r=assess(scope,context,lower,upper,areaLimit);
-    if (b.count>0 && b.count===b.maxCount && r.amount!=null && !r.estimated &&
+    if (!marks.length && b.count>0 && b.count===b.maxCount && r.amount!=null && !r.estimated &&
         ((scope.count ?? r.n)===b.count || scope.tiles===b.tiles)) {
       const expected=global.Opening.condition(m,c,r.amount);
       if (expected===false) {
@@ -176,7 +187,7 @@
     }
     const pool=context.catalog.filter(i=>global.Opening.matches(i,c));
     const ids=new Set(pool.map(i=>i.id));
-    return {c,b,pool,ids,exactCount,...r};
+    return {c,b,marks,pool,ids,exactCount,...r};
   }
 
   // Mandatory overlap comes from the observed board and fully contained
@@ -206,21 +217,24 @@
   // an open outline. Narrow only on logical impossibility, never on the mean.
   function restrictBoard(m,clues) {
     const savings=new Map();
-    if (!m?.count || !clues.length) return {m,savings};
+    if ((!m?.count && !m?.hints?.length) || !clues.length) return {m,savings};
     let changed=false;
     const active=clues.filter(c=>c.count!=null || c.tiles!=null || c.total!=null);
     for (let pass=0;pass<=active.length;pass++) {
       changed=false;
       for (const c of active) {
         const b=global.Opening.bounds(m,c);
-        if (c.count<b.count || c.tiles<b.tiles || c.total<b.minimum) continue;
+        const located=b.count+marksIn(m,c).length;
+        if (c.count!=null && located>c.count)
+          return {m,savings,warning:name(c)+' 已见 '+located+' 件（含虚线），超过线索的 '+c.count+' 件，请核对。'};
+        if (c.tiles<b.tiles || c.total<b.minimum) continue;
         const lots=[];
         let adjustment=0;
         for (const g of m.lots) {
           const must=g.goods.every(i=>global.Opening.matches(i,c));
           const floor=must ? Math.min(...g.goods.map(i=>i.price)) : 0;
           const choices=g.goods.filter(i=>!global.Opening.matches(i,c) ||
-            ((must || c.count==null || b.count<c.count) &&
+            ((must || c.count==null || located<c.count) &&
              (must || c.tiles==null || b.tiles+cells(i)<=c.tiles) &&
              (c.total==null || b.minimum-floor+i.price<=c.total)));
           if (!choices.length) return {m,savings,warning:'线索与已见物品不相容，请核对「'+name(c)+'」。'};
@@ -307,17 +321,51 @@
     result.net=reconcile(m,priced,catalog,config,universal);
     result.hasValue ||= priced.length>0;
     if (universal) result.focus=categorySummary(m,priced,catalog,config);
+    // Price the board with the remaining valid candidates. A correction to
+    // an existing outline belongs to the displayed board, not the count delta.
+    result.board=m;
+    result.base=m?.visible || 0;
     for (const r of rows) {
       const adjustment=narrowed.savings.get(r.c);
       if (!adjustment) continue;
-      r.delta=(r.delta || 0)+adjustment;
-      r.explanation=[r.explanation,'筛除不符候选 '+(adjustment<0?'−':'＋')+priceText(Math.abs(adjustment))].filter(Boolean).join(' · ');
-      result.net+=adjustment;
+      const reason=r.c.count!=null && r.c.count===r.b.count+r.marks.length ?
+        '其余轮廓已排除「'+name(r.c)+'」' : '已筛选轮廓候选';
+      r.explanation=[r.explanation || r.note,reason+'，已见估价 '+(adjustment<0?'−':'＋')+
+        priceText(Math.abs(adjustment))].filter(Boolean).join(' · ');
     }
-    result.amount=base+result.net;
+    result.amount=result.base+result.net;
     result.unpriced=rows.length-priced.length;
     result.mixed=!universal && priced.some(r=>!r.c.category && r.pool.some(i=>i.type===4) && !r.estimated);
     return result;
+  }
+
+  // A crossing price (e.g. all equipment) pays for matching dashed marks
+  // even though their outlines are not in the board's monetary ledger.
+  // Allocate other known intersections at their own conditional mean, only
+  // from the units the count clue is paying for. Never price a mark alone.
+  function countMarks(r,included,fresh,config) {
+    const paid=new Map(), pending=[];
+    for (const h of r.marks) {
+      const prior=included.find(t=>marked(h,t.c));
+      if (prior) {
+        paid.set(prior,(paid.get(prior)||0)+1);
+      } else if (h.kind!=null && h.rarity!=null) {
+        const pool=fresh.filter(i=>i.type===h.kind && i.rarity===h.rarity);
+        const model=global.CatalogTabs.modelDistribution(pool,config);
+        if (model) pending.push({pool,model});
+      }
+    }
+    const covered=sum([...paid.values()],n=>n);
+    const facts=[];
+    if (covered) {
+      const n=r.b.count+covered;
+      facts.push('实线 '+r.b.count+' 件 ＋ 虚线 '+covered+' 件 ＝ '+n+' 件'+(n===r.c.count?'，已齐':''));
+      for (const [t,k] of paid) {
+        const source=name(t.c)+(t.c.total!=null?'总价':t.c.mean?.mode==='full'?'均价估值':'估值');
+        facts.push('虚线 '+k+' 件已含在'+source+'中');
+      }
+    }
+    return {covered,pending,facts};
   }
 
   // Use the same overlap rules for the overall amount and its breakdown.
@@ -350,11 +398,11 @@
       const fresh=pool.filter(i=>!closed.has(i.id));
       const measure=!r.estimated && (c.total!=null || c.mean?.mode==='full');
       const count=c.count ?? r.n;
-      const sameLots=b.count>0 && b.count===b.maxCount &&
+      const sameLots=!r.marks.length && b.count>0 && b.count===b.maxCount &&
         (count===b.count || c.tiles===b.tiles) && hit.every(e=>e.opening);
       const from=hit.every(e=>e.opening) ? (universal?'已见物品':'收藏') : '已计部分';
       const model=global.CatalogTabs.modelDistribution(fresh,config);
-      let units=0, delta=0;
+      let units=0, delta=0, markedValue=0;
       const replace=measure && (whole || (universal ? hit.every(e=>e.opening) && overlap>r.amount :
         c.category==='1' && (b.exhaustive || overlap>r.amount)) || sameLots);
       if (replace) {
@@ -375,24 +423,46 @@
         r.explanation=hit.length ? '已含在'+from+'中，不重复计入' : '没有新增物品';
       } else if (r.estimated) {
         const byTiles=c.count==null && c.tiles!=null;
-        const deduct=byTiles ? occupied : seen;
+        const marks=universal && !byTiles && r.marks.length ? countMarks(r,included,fresh,config) : null;
         const amount=byTiles ? c.tiles : c.count;
+        const pending=marks?.pending || [];
+        // The sampled overlap may already include these units. Use the
+        // observed intersection as a floor, never add it to that sample.
+        const boardCount=sum(hit,e=>e.opening ? e.n : 0);
+        const deduct=byTiles ? occupied : Math.min(amount-pending.length,
+          Math.max(seen,boardCount+(marks?.covered || 0)));
         const unit=byTiles ? ' 格' : ' 件';
         const avgArea=sum(fresh,i=>cells(i)*model.probabilities.get(i.id));
         units=byTiles ? (deduct>epsilon ? Math.max(0,amount-deduct)/avgArea : r.n)
-                      : Math.max(0,amount-deduct);
+                      : Math.max(0,amount-deduct-pending.length);
         // Jewellery can occupy a share of a mixed count. Leave its price at
         // zero rather than treating every such item as a non-jewellery item.
         const avg=universal ? model.mean : sum(fresh,i=>i.type===4 ? 0 : i.price*model.probabilities.get(i.id));
         delta=units*avg;
-        r.explanation=(deduct>epsilon ? '扣'+from+'约 '+format(Math.min(amount,deduct))+unit+' · ' : '')+
-          (delta<epsilon ? '无新增' : '约 '+format(units)+' 件 × '+priceText(avg));
+        const facts=marks?.facts || [];
+        const located=b.count+(marks?.covered || 0);
+        r.countCovered=!byTiles && amount===located;
+        if (r.countCovered && !facts.length) facts.push('已见 '+amount+' 件，件数已齐');
+        if (deduct>epsilon && (!facts.length || deduct>located+epsilon))
+          facts.push('扣'+from+'约 '+format(Math.min(amount,deduct))+unit);
+        if (pending.length) {
+          markedValue=sum(pending,p=>p.model.mean);
+          facts.push('未计价虚线 '+pending.length+' 件按品类和品质估 '+priceText(markedValue));
+          for (const part of pending) for (const i of part.pool) {
+            const n=part.model.probabilities.get(i.id);
+            ledger.push({i,n,value:n*i.price,opening:false,source:r});
+          }
+        }
+        if (delta>=epsilon) facts.push('约 '+format(units)+' 件 × '+priceText(avg));
+        else if (!pending.length && !r.countCovered) facts.push('无新增');
+        r.explanation=facts.join(' · ');
       } else {
         delta=Math.max(0,r.amount-overlap);
         units=count==null ? delta/model.mean : Math.max(0,count-seen);
         r.explanation=overlap>epsilon ? '原值 '+priceText(r.amount)+' − '+from+'约 '+
           priceText(Math.min(r.amount,overlap)) : r.note;
       }
+      if (measure && r.marks.length) r.explanation+=' · 含虚线 '+r.marks.length+' 件';
       if (Math.abs(delta)<epsilon) delta=0;
       if (model && delta>0 && !replace) {
         const pricedPool=r.estimated && !universal ? fresh.filter(i=>i.type!==4) : fresh;
@@ -405,8 +475,8 @@
       }
       for (const id of ids) closed.add(id);
       included.push(r);
-      r.delta=delta;
-      net+=delta;
+      r.delta=delta+markedValue;
+      net+=r.delta;
     }
     return net;
   }
@@ -449,7 +519,10 @@
       const entry={type,label:categories[type],seen,tiles,inferred,visible,count:null,amount:null,estimated:false,clues:evidence.length};
       if (!seen && !evidence.length) return entry;
       const group=evidence.find(r=>!r.c.shape && !r.c.quality && r.c.category===String(type));
-      Object.assign(entry,categoryCount(group,evidence,lots,seen));
+      // Marks contribute to the minimum only when the category amount
+      // actually includes them. They occupy no assumed number of tiles.
+      entry.marked=group?.marks.length || 0;
+      Object.assign(entry,categoryCount(group,evidence,lots,seen+entry.marked));
       const measured=group && !group.estimated;
       const adjustment=evidence.length ? reconcile({lots},evidence,catalog,config,true) : 0;
       entry.amount=measured ? group.amount : Math.max(0,visible+adjustment);
@@ -469,7 +542,7 @@
     const partial=known.some(p=>p.count==null || p.minCount);
     // An uncounted category with a known price cannot turn the others' zero
     // or estimated counts into an exact (or minimum) combined quantity.
-    const minimum=sum(counted,p=>p.approxCount ? p.seen : p.count);
+    const minimum=sum(counted,p=>p.approxCount ? p.seen+p.marked : p.count);
     const count=partial ? (minimum || null) : counted.length ? sum(counted,p=>p.count) : null;
     return {parts,count,minCount:partial,approxCount:!partial && counted.some(p=>p.approxCount),
       amount:known.length ? sum(known,p=>p.amount) : null,estimated:known.some(p=>p.estimated)};
@@ -547,6 +620,7 @@
         add(line,'b',entry.label);
         const facts=[];
         if (entry.seen) facts.push('已见 '+entry.seen+' 件 / '+entry.tiles+' 格');
+        if (entry.marked) facts.push('另含虚线 '+entry.marked+' 件');
         if (entry.inferred) facts.push('按候选推断 '+entry.inferred+' 件');
         if (entry.source) facts.push(entry.source);
         else if (entry.clues) facts.push(entry.clues+' 组品类线索已扣重');
@@ -559,12 +633,13 @@
     function draw() {
       const result=combine(opening.current,data.groups.values(),{catalog,config,universal:true,rounding:form.elements.rounding.value});
       const {base,net,rows,amount,warning}=result;
+      opening.preview(result.board);
       const any=!!opening.current || rows.length>0;
       summary.hidden=!any;
       showCategories(result);
       summary.classList.toggle('is-warning',!!warning);
       summary.querySelector('[data-round-amount]').textContent=warning ? '待核对' :
-        result.hasValue ? ((rows.length || opening.current?.lots.some(g=>g.goods.some(i=>i.price!==g.goods[0].price)))
+        result.hasValue ? ((rows.length || result.board?.lots.some(g=>g.goods.some(i=>i.price!==g.goods[0].price)))
           ? '约 ' : '')+priceText(amount) : '—';
       summary.querySelector('[data-round-base]').textContent=opening.current?.count ? priceText(base) : '—';
       summary.querySelector('[data-round-net]').textContent=warning ? '暂不合计' : rows.length ? signed(net) : '—';
@@ -572,7 +647,9 @@
       if (warning) tips.push(warning);
       else {
         if (result.unpriced) tips.push(result.unpriced+' 组待核对，暂未计入。');
-        if (rows.some(r=>r.open && r.delta)) tips.push('多解暂取最少件数，可在下方改选。');
+        const covered=rows.filter(r=>r.countCovered && r.c.count>0);
+        if (covered.length) tips.push(covered.map(r=>name(r.c)+' '+r.c.count+' 件').join('、')+'已齐，新增 0 万。');
+        if (rows.some(r=>r.open && r.delta)) tips.push('均价多解，暂按最少件数。');
         if (rows.some(r=>r.estimated && r.delta) || rows.some(r=>r.explanation?.includes('已计部分约')))
           tips.push('件数、占格和交叉线索按样本估算。');
       }
