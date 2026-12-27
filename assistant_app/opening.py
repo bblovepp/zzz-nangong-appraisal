@@ -63,6 +63,46 @@ def _auction_visible(frame):
             np.median(panel) >= 90 and np.mean(values > 185) > .055)
 
 
+def _round_status(frame):
+    """Read the first three round digits and the unpurchased 0/1 counter.
+
+    A new batch can identify an ability reveal only before buying any card.
+    An unrecognised banner, cropped board or final auction gives no evidence.
+    """
+    w, h = frame.size
+    if h < 450 or abs(w/h - 16/9) > .035:
+        return {}
+
+    def white(x, y, width, height):
+        box = tuple(round(z*h/1080) for z in (x, y, x+width, y+height))
+        image = frame.crop(box).convert('L').resize((width, height), Image.Resampling.BILINEAR)
+        return np.asarray(image) > 175
+
+    # The narrow numeral between 第 and 回 is white on a dark background.
+    # 1 has a short foot; 2 and 3 differ at the lower right of the glyph.
+    header = white(740, 48, 106, 28)
+    digit = header[:, 29:47]
+    if (header[:, :26].mean() < .32 or header[:, 50:].mean() < .32 or
+            header[:, 47:50].mean() > .16 or not .26 < digit.mean() < .68):
+        return {}
+    foot = digit[20:25, :6].mean()
+    right = digit[16:21, -6:].mean()
+    if foot < .18 and .2 < right < .75:
+        number = 1
+    elif foot > .55 and right < .26:
+        number = 2
+    elif foot > .55 and right > .68 and digit[14:20, :7].mean() < .38:
+        number = 3
+    else:
+        return {}
+    status = {"round": number}
+    counter = white(1395, 910, 173, 34)
+    if (counter[:, :117].mean() > .32 and counter[:, 118:125].mean() > .20 and
+            counter[11:22, 126:132].mean() < .24 and counter[:, 136:].mean() > .13):
+        status["beforePurchase"] = True
+    return status
+
+
 def read_board(frame, record_open=False, *, check_screen=True):
     """One observation, without assuming any agent-specific reveal powers."""
     if check_screen and not _auction_visible(frame):
@@ -85,7 +125,10 @@ def read_board(frame, record_open=False, *, check_screen=True):
         if entry["partial"]:
             entry["w"] = entry["h"] = entry["item_id"] = None
         items.append(entry)
-    return {"covered": covered, "items": items} if items else None
+    if not items:
+        return None
+    status = {} if covered else _round_status(frame)
+    return {"covered": covered, "items": items, **status}
 
 
 def read_opening(frame, record_open=False):

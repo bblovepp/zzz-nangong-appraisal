@@ -312,14 +312,18 @@ main:has(#workspace.has-round),body:has(#workspace.has-round) .mast-inner{max-wi
 .focus-columns>span:not(:nth-child(3n+1)){border-left:1px solid var(--line);padding-left:8px}
 .focus-columns b{color:var(--ink);font-size:clamp(13px,1.02vw,15px);line-height:1.4;font-weight:650;letter-spacing:-.025em;overflow-wrap:anywhere}
 .focus-columns b.is-unknown{color:var(--muted);font-weight:400}
+.focus-reveals:not([hidden]){display:block;margin-top:6px;font-size:12px;line-height:1.45;color:var(--green);font-weight:600;text-wrap:pretty}
 .focus-breakdown{max-height:min(24vh,235px);overflow-y:auto;color:var(--muted);font-size:12px;line-height:1.55;margin-top:8px;background:#ffffff94;padding:7px 8px;border-radius:7px}
 .focus-breakdown>div{display:grid;grid-template-columns:auto 1fr auto;gap:7px;align-items:baseline}
 .focus-breakdown .focus-toggle{padding:2px 6px;min-height:25px;font-size:12px;font-weight:500;white-space:nowrap;color:var(--muted);border:1px solid var(--line);border-radius:5px}
 .focus-breakdown .focus-toggle:hover{border-color:var(--green)}
 .focus-breakdown .focus-toggle[aria-pressed=true]{background:var(--green);border-color:var(--green);color:white}
+.focus-breakdown .focus-toggle.is-inferred{color:var(--green);background:var(--wash);border-style:dashed}
 .focus-breakdown>div+div{margin-top:3px}
 .focus-breakdown b{flex:none;color:var(--ink);font-weight:600}
 .focus-breakdown span{text-align:right}
+.focus-breakdown .plain-link{margin-left:6px;text-decoration:underline;text-underline-offset:2px}
+.live-detail .live-filter{color:var(--green);margin:4px 0;display:block;line-height:1.5}
 .focus-breakdown p{margin:5px 0 0;border-top:1px solid var(--line);padding-top:5px;font-size:12px}
 @media (max-height:720px),(max-width:980px){
   #round-panel .round-result{max-height:42vh;padding-block:6px;overflow-y:auto;flex-shrink:0}

@@ -286,6 +286,11 @@
         ()=>{expanded=!expanded;render();});
       if (g.goods.length>1) add(parent,'small','同条件下各款标价 × 估计概率，相加约 '+wan(g.mean)+'。');
     }
+    function filteredTypes(g) {
+      if (!g?.reasons?.length) return '';
+      const remaining=[...new Set(g.goods.map(i=>types[i.type].slice(0,2)))].join('、');
+      return g.reasons.join('，')+'。从 '+g.originalCount+' 款中筛出 '+g.goods.length+' 款，按'+remaining+'估价。';
+    }
     function detail(parent,loc,g) {
       const el=add(parent,'section','','live-detail');
       const head=add(el,'div','','live-row');
@@ -294,8 +299,10 @@
       close.setAttribute('aria-label','关闭格子详情');
       if (g) {
         const line=add(el,'div','','live-row');
-        add(line,'span',loc.manual?'手动指定':loc.item_id?'图标匹配':g.goods.length===1?'目录唯一':'轮廓估价');
+        add(line,'span',loc.manual?'手动指定':loc.item_id?'图标匹配':
+          g.reasons?.length?'线索筛选':g.goods.length===1?'目录唯一':'轮廓估价');
         add(line,'b',(g.goods.length>1?'约 ':'')+wan(g.mean),'live-price');
+        if (g.reasons?.length) add(el,'small',filteredTypes(g),'live-filter');
         goods(el,g);
       } else add(el,'small','与目录不符，当前没有计入。','warn');
       const actions=add(el,'div','','correct-lot');
@@ -327,7 +334,8 @@
       }
       for (const i of m?.raw || []) {
         const g=byCell.get(pos(i));
-        const title=label(i)+' · '+desc(i)+(g?' · '+wan(g.mean):' · 待核对');
+        const title=label(i)+' · '+desc(i)+(g?' · '+wan(g.mean):' · 待核对')+
+          (g?.reasons?.length ? '\n'+filteredTypes(g) : '');
         const cell=action(plane,'','grid-lot tile-'+(i.rarity??'plain'),()=>choose(rect(i)));
         cell.dataset.cell=String(pos(i));
         cell.setAttribute('aria-label',title);
@@ -340,7 +348,9 @@
           img.src=global.AuctionData.icons[i.item_id];
           img.alt=name(g.goods[0]);
         } else {
-          add(cell,'b',i.kind==null ? grade[i.rarity] || '?' :
+          const inferred=i.kind==null && g.reasons?.length && g.goods.every(v=>v.type===g.goods[0].type);
+          const guessed=i.w>=3 ? types[g.goods[0].type].slice(0,2)+'（推）' : abbr[g.goods[0].type]+'?';
+          add(cell,'b',inferred ? guessed : i.kind==null ? grade[i.rarity] || '?' :
             (i.w>1 && i.h>1 && i.w>=3 ? types[i.kind] : abbr[i.kind]));
           if (i.h>1 && i.w>1) add(cell,'span',(g.goods.length>1?'≈':'')+wan(g.mean).replace(' ',''));
         }

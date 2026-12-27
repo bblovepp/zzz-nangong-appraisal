@@ -6,7 +6,7 @@ import numpy as np
 from PIL import Image
 
 from art_match import _resolve_art
-from opening import read_board
+from opening import _round_status, read_board
 from vision import _classify_icon, _soft_glyph, _solid, glyphs
 
 
@@ -89,3 +89,29 @@ class UniversalBoardTests(TestCase):
         with patch("vision._glyph", side_effect=[(None, 0), (1, .81), (None, 0), (None, 0)]), \
              patch("vision._soft_glyph", return_value=(0, .95)):
             self.assertEqual(_classify_icon(empty), (None, 0.0))
+
+    def test_round_transition_requires_a_banner_and_zero_purchases(self):
+        image = Image.new("L", (1920, 1080))
+        self.assertEqual(_round_status(image), {})
+        image.paste(255, (740, 48, 766, 76))
+        image.paste(255, (790, 48, 846, 76))
+        for n in (1, 2, 3):
+            digit = Image.new("L", (18, 28))
+            digit.paste(255, (0, 0, 18, 6))
+            digit.paste(255, (7, 6, 14, 25))
+            if n == 1:
+                digit.paste(255, (12, 16, 15, 21))
+            else:
+                digit.paste(255, (0, 20, 12, 25))
+                if n == 2:
+                    digit.paste(0, (12, 16, 18, 21))
+                else:
+                    digit.paste(255, (12, 16, 18, 21))
+            image.paste(digit, (769, 48))
+            image.paste(0, (1395, 910, 1568, 944))
+            self.assertEqual(_round_status(image), {"round": n})
+            image.paste(255, (1395, 910, 1568, 944))
+            self.assertEqual(_round_status(image), {"round": n})
+            image.paste(0, (1521, 921, 1527, 932))
+            self.assertEqual(_round_status(image), {"round": n, "beforePurchase": True})
+        self.assertEqual(_round_status(image.crop((0, 0, 1600, 1080))), {})

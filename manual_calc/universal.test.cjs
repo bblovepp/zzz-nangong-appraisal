@@ -430,3 +430,143 @@ test('整类识别去重、手动修正和换局清空',()=>{
   b.ingest({revealed:['0']},true);
   assert.deepEqual(b.revealed,[0]);
 });
+
+const wave=(row,kind)=>[cell(row,0,kind,1),cell(row,2,kind,2),cell(row,4,kind,1)];
+const scan=(b,round,items,beforePurchase=true,extra={})=>
+  b.ingest({board:{round,items,beforePurchase,...extra}},true);
+
+test('连续换回合记住整批轮廓，记录可确认推断，整局重置',()=>{
+  const b=book(), one=wave(0,2), two=one.concat(wave(1,4)), three=two.concat(wave(2,0));
+  scan(b,1,one,false);
+  assert.deepEqual(b.revealed,[]);
+  scan(b,2,two);
+  assert.deepEqual(b.revealed,[2,4]);
+  assert.equal(b.revealSource(4),'第 2 回合推断');
+  assert.ok(b.ingest({revealed:['2','4'],identified:['5']},true).changed);
+  assert.equal(b.revealSource(2),'线索记录');
+  scan(b,3,three);
+  assert.ok(b.inferred(0));
+  assert.equal(b.revealSource(0),'第 3 回合推断');
+  assert.equal(scan(b,3,three).changed,false);
+  b.ingest({candidates:[]},true);
+  scan(b,3,three,false,{revealed:['3']});
+  assert.deepEqual(b.revealed,[0,2,3,4]);
+  assert.deepEqual(b.identified,[5]);
+  b.setLabels(5,false);
+  b.ingest({identified:['5']},true);
+  assert.deepEqual(b.identified,[]);
+  assert.ok(b.hasLabels(5));
+  b.setLabels(5,true);
+  assert.deepEqual(b.identified,[5]);
+  assert.equal(b.revealSource(3),'已购线索');
+  b.setRevealed(0,false);
+  b.ingest({revealed:['0']},true);
+  assert.ok(!b.revealed.includes(0));
+  b.setRevealed(0,true);
+  assert.equal(b.revealSource(0),'手动');
+  b.clear();
+  assert.deepEqual(b.revealed,[]);
+  assert.deepEqual(b.identified,[]);
+  scan(b,3,three);
+  assert.deepEqual(b.revealed,[]);
+});
+
+test('遮挡、孤帧、零散抽取、同品质或购买后的变化不能当成整类揭示',()=>{
+  const one=wave(0,4), next=wave(2,0);
+  for (const [batch,before,extra,n=2] of [
+    [next,false,{}],[next,true,{covered:true}],[next,true,{},3],[next.slice(0,2),true,{}],
+    [next.concat(cell(3,0,1,1)),true,{}],[next.concat(dash(3,0,0,1)),true,{}],
+    [next.map(i=>({...i,rarity:1})),true,{}],[next.map(i=>({...i,kind:null})),true,{}]
+  ]) {
+    const b=book();
+    scan(b,1,one);
+    scan(b,n,one.concat(batch),before,extra);
+    assert.deepEqual(b.revealed,[]);
+  }
+  const b=book();
+  scan(b,1,one);
+  scan(b,2,one.concat(next));
+  assert.deepEqual(b.revealed,[0,4]);
+  const later=one.concat(next,cell(4,2,0,1));
+  scan(b,2,later,false);
+  assert.deepEqual(b.revealed,[4]);
+  scan(b,3,later.concat(wave(3,2)));
+  assert.ok(!b.revealed.includes(0));
+  b.ingest({revealed:['0']},true);
+  scan(b,undefined,later.concat(cell(5,2,0,1)),false);
+  assert.equal(b.revealSource(0),'线索记录');
+});
+
+test('轮廓先排除看全或已标品类，再按原权重计算期望，取消后可还原',()=>{
+  const s=tracker(ctx), typed=cell(2,6,0,1,2,2), blind=cell(0,0,null,1,2,2);
+  s.ingest({items:[blind,typed,dash(6,7,5,1),cell(0,3,null,1,2,2)]});
+  const m=s.current(), base=run(s);
+  const calc=(revealed,identified=[])=>combine(m,[],{...ctx,revealed,identified});
+  const check=(r,omitted)=>{
+    assert.ok(!r.warning);
+    const lot=r.board.lots.find(g=>g.kind==null);
+    const items=catalog.filter(i=>i.rarity===1 && i.width===2 && i.height===2 && !omitted.includes(i.type));
+    const sum=items.reduce((v,i)=>v+config.weights[i.id],0);
+    assert.equal(lot.goods.length,items.length);
+    for (const item of lot.goods) {
+      assert.ok(!omitted.includes(item.type));
+      near(item.p,config.weights[item.id]/sum);
+    }
+    near(lot.mean,items.reduce((v,i)=>v+config.weights[i.id]*i.price,0)/sum);
+    const audio=m.lots.find(g=>g.kind===0);
+    near(r.base,audio.mean+lot.mean*2);
+    near(r.amount,r.base);
+    near(r.focus.parts.find(p=>p.type===0).amount,audio.mean);
+    assert.equal(r.board.count,3);
+  };
+  check(calc([0]),[0]);
+  const filtered=calc([0],[5]);
+  check(filtered,[0,5]);
+  assert.deepEqual([...filtered.shown],[0]);
+  assert.deepEqual([...filtered.identified],[5]);
+  near(calc([]).amount,base.amount);
+  assert.equal(m.lots.find(g=>g.kind==null).reasons,undefined);
+  s.ingest({items:[{...blind,kind:0}]});
+  const revealed=combine(s.current(),[],{...ctx,revealed:[0],identified:[5]});
+  assert.equal(revealed.focus.parts.find(p=>p.type===0).count,2);
+  assert.equal(revealed.board.count,3);
+});
+
+test('用排除法推到单一品类后计入本类小计，保留唯一形状，冲突可撤销',()=>{
+  const s=tracker(ctx);
+  const fixed=[0,2,4,5].map((t,k)=>cell(0,k,t,1));
+  s.ingest({items:[...fixed,cell(1,0,null,1,2,2),cell(4,0,null,1,4,3)]});
+  const m=s.current();
+  const r=combine(m,[],{...ctx,revealed:[0,2,4,5]});
+  assert.ok(!r.warning);
+  assert.equal(r.focus.parts.find(p=>p.type===1).count,2);
+  assert.ok(r.board.lots.find(g=>g.w===2).goods.every(i=>i.type===1));
+  const unique=r.board.lots.find(g=>g.w===4);
+  assert.ok(unique.goods.every(i=>i.type===1));
+  near(r.focus.amount,r.amount);
+  const conflict=combine(m,[],{...ctx,revealed:[0,1,2,4,5]});
+  assert.match(conflict.warning,/候选品类都被排除/);
+  assert.ok(conflict.focus);
+  const restored=combine(m,[],{...ctx,revealed:[0,2,4,5]});
+  near(restored.amount,r.amount);
+  assert.equal(restored.board.lots.find(g=>g.w===4).mean,unique.mean);
+});
+
+test('轮廓候选同时受数量、总占格和整类标记限制，已标品类的虚线仍可由线索计价',()=>{
+  const s=tracker(ctx);
+  s.ingest({items:[cell(0,0,0,1,2,2),cell(0,4,null,1,2,2),dash(5,3,5,1)]});
+  const m=s.current();
+  const a={...open,category:'1',count:0}, b={...open,category:'2',tiles:0};
+  for (const clues of [[a,b],[b,a]]) {
+    const r=combine(m,clues,{...ctx,revealed:[0],identified:[5]});
+    assert.ok(!r.warning);
+    const lot=r.board.lots.find(g=>g.kind==null);
+    assert.ok(lot.goods.every(i=>i.type===4));
+    near(lot.goods.reduce((v,i)=>v+i.p,0),1);
+    assert.equal(r.focus.parts.find(p=>p.type===4).count,1);
+  }
+  const r=combine(m,[{...open,quality:'1',tiles:10}],{...ctx,revealed:[0],identified:[5]});
+  assert.ok(r.net>0 && !r.shown.has(5));
+  assert.match(r.rows[0].explanation,/虚线 1 件/);
+  assert.doesNotMatch(r.rows[0].explanation,/约 [\d.]+ 件 ×/);
+});

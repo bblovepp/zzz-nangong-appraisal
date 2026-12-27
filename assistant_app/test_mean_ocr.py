@@ -390,3 +390,63 @@ class MeanClueTests(unittest.TestCase):
             self.assertEqual(won_reveals(frame), [])
             ocr.return_value = ([title, title, "", ""], "")
             self.assertEqual(won_reveals(frame), ["1"])
+
+    def test_whole_outlines_accept_both_word_orders_and_missing_class_suffix(self):
+        rows = [
+            line(12, "竞拍线索：显示工业物资藏品的轮廓。"),
+            line(36, "个人线索：已揭示音像文件品类下全部藏品的轮廓和品类。"),
+            line(60, "公共线索：显示收藏纪念类全部藏品的品类与轮廓。"),
+            line(84, "已揭示日用服饰品类下全部藏品的品质与品类信息。"),
+            line(108, "个人线索：随机显示战术装备类1件藏品的轮廓。"),
+            line(132, "公共线索：显示所有珠宝饰品类藏品的轮廓、品质和品类。"),
+        ]
+        result = read_layout([rows, rows])
+        self.assertEqual(result["revealed"], ["0", "1", "3", "4"])
+        self.assertEqual(result["identified"], ["5"])
+        other = [line(12, "竞拍线索：已示日服饰品类不全部臧品的品质与品类。"),
+                 line(60, "个人线索：随机显示2件藏品的轮廓。")]
+        one = read_layout([other, other])
+        self.assertEqual(one["identified"], ["5"])
+        self.assertNotIn("revealed", one)
+        self.assertNotIn("identified", read_layout([other, []]))
+
+    def test_only_the_awarded_shop_rows_vote_for_their_own_titles(self):
+        frame = Image.new("RGB", (1920, 1080))
+        for dy in (218, 436):
+            frame.paste((20, 230, 80), (1670, 300+dy, 1815, 424+dy))
+            frame.paste((0, 0, 0), (1717, 337+dy, 1760, 367+dy))
+        a = "显示工业物资藏品的轮廓。"
+        b = "显示音像文件类藏品的轮廓。"
+        with patch("mean_ocr.recognize_frames") as ocr:
+            ocr.return_value = ([a, "", "", "", a, "", "", ""], "")
+            self.assertEqual(won_reveals(frame), [])
+            self.assertEqual(len(ocr.call_args.args[0]), 8)
+            ocr.return_value = ([a, a, "", "", b, "", b, ""], "")
+            self.assertEqual(won_reveals(frame), ["0", "3"])
+            ocr.return_value = ([a, a, "", b, "随机显示1件音像文件类藏品的轮廓。", "", "", ""], "")
+            self.assertEqual(won_reveals(frame), [])
+
+    def test_single_entry_requires_explicit_completed_reveal(self):
+        for text, key in [
+            ("已揭示音像文件品类下全部藏品的品质和轮廓。", "revealed"),
+            ("个人线索：已揭示音像文件品类下全部藏品的品类信息。", "identified"),
+        ]:
+            rows = [line(15, text)]
+            self.assertEqual(read_layout([rows, rows])[key], ["0"])
+            self.assertNotIn(key, read_layout([rows, []]))
+        offer = [line(15, "显示音像文件品类藏品的轮廓。")]
+        self.assertNotIn("revealed", read_layout([offer, offer]))
+
+    def test_small_record_keeps_grade_and_labels_distinct(self):
+        a = [line(12, "个人线索：所朽S藩品的总占相数为30格。"),
+             line(45, "竟拍线索：已隔示日服饰品类不全部藩品的品质与品类"),
+             line(90, "公共线索：随机显示3件藏品的品质。")]
+        b = [line(12, "个人线索：所有S级品的总占相数为30格。"),
+             line(45, "竞拍线索,已揭示日服饰品类不全部潼品的品质与品类"),
+             a[-1]]
+        result = read_layout([a, b])
+        self.assertEqual(result["identified"], ["5"])
+        self.assertNotIn("revealed", result)
+        self.assertEqual(result["facts"][0]["quality"], "1")
+        self.assertEqual(result["facts"][0]["value"], 30)
+        self.assertNotIn("facts", read_layout([a, [line(12, "个人线索：所有藏品的总占格数为30格。")]]))

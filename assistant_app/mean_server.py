@@ -333,7 +333,8 @@ class MeanHandler(BaseHTTPRequestHandler):
                 if not watching:
                     self.server.last_failed_capture = None
                 if route in ("ocr/watch","ocr/capture") and (
-                        (not result["candidates"] and not board and not result.get("facts") and not result.get("revealed")) or latest_unread):
+                        (not result["candidates"] and not board and not result.get("facts")
+                         and not result.get("revealed") and not result.get("identified")) or latest_unread):
                     result["message"] = f"已截取《绝区零》{frame.width}×{frame.height}。{result['message']}"
                     result["preview"] = capture_preview(frame)
                     result["original"] = self.server.keep_failed_capture(frame)

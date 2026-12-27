@@ -42,7 +42,9 @@ _TOTAL = re.compile(
 )
 _TILE_METRIC = re.compile(r"[总恙]占[格相]数")
 _TILE_QUALITY = re.compile(
-    _OPTIONAL_LABEL + r"[所斯]有(?:(?P<grade>[ZSABC])级|(?P<color>[红金紫蓝绿])色)"
+    # At 720p the grade letter may survive even when the adjacent 级
+    # is lost. Still require the letter (or colour) and an exact tile unit.
+    _OPTIONAL_LABEL + r"[所斯][有朽](?:(?P<grade>[ZSABC])级?|(?P<color>[红金紫蓝绿])色)"
     r"[藏臧癥藩譴]?品的[总恙]占[格相]数(?:为|是|:)(?P<value>.*)"
 )
 _TILE_VALUE = re.compile(r"(0|[1-9]\d{0,2})[格相][。！!]")
@@ -189,12 +191,22 @@ _REVEAL_NAMES = {
     **_CATEGORY, "音像件": "0", "音像恽": "0", "收纪念": "1", "收癥纪念": "1",
     "收臧纪念": "1", "战术装": "2", "战术裴": "2", "工韭物资": "3", "工物资": "3",
     "洙宝饰品": "4", "侏宝饰品": "4", "宝饰品": "4",
+    "日服饰": "5", "日帛服饰": "5", "服饰日帛": "5",
 }
+_REVEAL_TYPE = "|".join(map(re.escape, sorted(_REVEAL_NAMES, key=len, reverse=True)))
+_OUTLINE_INFO = (
+    r"(?:(?:品质|品类)[与和,])?[轮鸵驼]廓(?:[与和,](?:品类|品质)){0,2}(?:信息)?"
+)
 _REVEAL = re.compile(
-    r"(?:[^\d:。]{0,2}(?:公共|个人|私密|竞拍|抢拍|共|竞|拍)线索[:·.])?"
-    r"(?:[^\d:。]{0,2}已[揭褐]?[示烁]?(?P<all>[\u4e00-\u9fff]{3,4})品类[下不]全部"
-    r"[藏臧癥藩譴菰繾总撼]?品的(?:完整信[息恩]|(?:品质[与和])?[轮鸵驼]廓)"
-    r"|显[示烁](?P<outline>[\u4e00-\u9fff]{3,4})类[藏臧癥藩譴繾纖]?品的[轮鸵驼]廓)[。.]?$"
+    r"(?:[^\d:。]{0,2}(?:公共|个人|私密|[竞竟]拍|抢拍|共|竞|拍)线索[:·.,])?"
+    r"(?:[^\d:。]{0,3}已[揭褐隔]?[示烁]?"
+    rf"(?P<all>{_REVEAL_TYPE})品类[下不]全部"
+    rf"[藏臧癥藩譴菰繾总撼潼]?品的(?:完整信[息恩]|{_OUTLINE_INFO}|"
+    r"(?P<labels>(?:品质[与和,]品类|品类(?:[与和,]品质)?)(?:信[息恩])?))"
+    # The industrial card omits 类. A leading 显示 and a recognised
+    # category are still required; a random sample is never a full reveal.
+    rf"|显[示烁](?:所有|全部)?(?P<outline>{_REVEAL_TYPE})(?:品?类)?(?:全部|所有)?"
+    rf"[藏臧癥藩譴繾纖疝]?品的{_OUTLINE_INFO})[。.]?$"
 )
 
 
@@ -205,16 +217,27 @@ def _reveal(sentence):
     if match:
         category = _REVEAL_NAMES.get(match["all"] or match["outline"])
         if category is not None:
-            return "revealed", category
+            # Labels alone can rule out a type for another anonymous lot.
+            # Dashed items of this type may still need a price.
+            return ("identified" if match["labels"] else "revealed"), category
 
 
-def _won_label(frame):
+def _completed_reveal(sentence):
+    # A round-one journal can contain a single entry. Only past-tense
+    # confirmations are safe without the surrounding record layout.
+    if "已揭示" in sentence:
+        return _reveal(sentence)
+
+
+def _won_label(frame, offset=0):
     """Crop the awarded card only if its green check is already visible."""
     w, h = frame.size
     if w < 800 or h < 450 or abs(w/h - 16/9) > .035:
         return None
+
     def crop(box):
-        return frame.crop(tuple(round(n*h/1080) for n in box)).convert("RGB")
+        x1, y1, x2, y2 = box
+        return frame.crop(tuple(round(n*h/1080) for n in (x1, y1+offset, x2, y2+offset))).convert("RGB")
 
     stamp = np.asarray(crop((1670, 300, 1815, 424)).resize((15, 12)), dtype=float)
     red, green, blue = stamp.transpose(2, 0, 1)
@@ -228,18 +251,29 @@ def _won_label(frame):
 
 def won_reveals(frame):
     """An unpurchased offer must not become round evidence."""
-    label = _won_label(frame)
-    if label is None:
+    views = []
+    # One row for a bid, up to three for the clue shop. Match each title
+    # only to the check mark on its own row.
+    for offset in (0, 218, 436):
+        label = _won_label(frame, offset)
+        if label is None:
+            continue
+        inverse = ImageOps.invert(label.getchannel("R"))
+        for im, width in ((label, 1330), (inverse, 1400), (inverse, 900),
+                          (label, 1200) if frame.height < 850 else (inverse, 1170)):
+            views.append(im.resize((width, round(width*im.height/im.width)), Image.Resampling.LANCZOS))
+    if not views:
         return []
-    inverse = ImageOps.invert(label.getchannel("R"))
-    views = [im.resize((width, round(width*im.height/im.width)), Image.Resampling.LANCZOS)
-             for im, width in ((label, 1330), (inverse, 1400), (inverse, 900),
-                               (label, 1200) if frame.height < 850 else (inverse, 1170))]
     texts, error = recognize_frames(views)
     if error:
         return []
-    matches = [m[1] for text in texts if (m := _reveal(_clean(text)))]
-    return sorted(set(matches)) if len(matches) >= 2 and len(set(matches)) == 1 else []
+    confirmed = set()
+    for start in range(0, len(texts), 4):
+        matches = [m[1] for text in texts[start:start+4]
+                   if (m := _reveal(_clean(text))) and m[0] == "revealed"]
+        if len(matches) >= 2 and len(set(matches)) == 1:
+            confirmed.add(matches[0])
+    return sorted(confirmed)
 
 
 def _round_facts(texts, ordered):
@@ -650,10 +684,11 @@ def read_mean_clues(image: Image.Image) -> dict:
     facts = _round_facts(texts, ordered)
     if facts:
         result["facts"] = facts
-    if ordered:
-        _, reveals = _confirmed_rows(texts, _reveal)
-        if reveals:
-            result["revealed"] = sorted({item[1] for _, item in reveals})
+    _, reveals = _confirmed_rows(texts, _reveal if ordered else _completed_reveal)
+    for key in ("revealed", "identified"):
+        types = sorted({category for _, (kind, category) in reveals if kind == key})
+        if types:
+            result[key] = types
     if candidates:
         message = ""
         if ordered:
@@ -684,8 +719,9 @@ def read_mean_clues(image: Image.Image) -> dict:
             message = "画面里有总占格数线索。要反推件数，请选择含「平均单件价值」的线索。"
     elif facts:
         message = "已读到数量或占格，详见本局汇总。"
-    elif result.get("revealed"):
-        message = "已读到整类轮廓线索，详见六类小计。"
+    elif result.get("revealed") or result.get("identified"):
+        result["recognizedInfo"] = True
+        message = "已读到整类揭示线索，详见六类小计。"
     elif any(s in joined for s in ("每格", "平均占格", "随机选择")):
         message = "当前截图含每格、占格或随机抽样线索。请选择整组藏品的平均单件价值。"
     elif ("本局投入" in joined and "随机显示" in joined and "已购0/" in joined

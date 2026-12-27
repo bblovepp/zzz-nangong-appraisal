@@ -21,20 +21,105 @@
     return '全箱';
   }
 
+  // Keep full outlines separate from the three most recent price messages.
+  // A shop card counts only once awarded. A journal entry is stronger than
+  // a board inference; either can be corrected by the user for this game.
+  function revealLog() {
+    const confirmed=new Map(), inferred=new Map(), manual=new Map(), labels=new Map();
+    const seen=new Map(), waves=new Map();
+    let round=0, previous=0, before=new Map();
+    const location=i=>[i.row,i.col,i.w,i.h].join('/');
+    const has=t=>manual.get(t) ?? (confirmed.has(t) || inferred.has(t));
+    function source(t) {
+      if (manual.has(t)) return '手动';
+      return confirmed.get(t) || (inferred.has(t) ? '第 '+inferred.get(t)+' 回合推断' : '');
+    }
+    function observe(board) {
+      if (!board?.items?.length || board.covered) return;
+      const n=board.round;
+      const early=[1,2,3].includes(n);
+      if (early && n<round) return;
+      const solids=board.items.filter(i=>!i.partial && i.w && i.h);
+      if (!solids.length) return;
+      if (early && n!==round) {
+        previous=round;
+        round=n;
+        before=new Map(seen);
+      }
+      for (const i of solids) {
+        const key=location(i);
+        if (i.kind!=null) {
+          // A later new rectangle invalidates an inference, never a manual
+          // setting or an explicit reveal. A higher-quality reread does not.
+          if (!seen.has(key)) {
+            for (const [turn,kind] of waves) {
+              if (kind!==i.kind || (turn===n && board.beforePurchase)) continue;
+              waves.delete(turn);
+              inferred.delete(kind);
+            }
+          }
+          seen.set(key,i.kind);
+        } else if (!seen.has(key)) seen.set(key,null);
+      }
+      // Ye Shunguang reveals different whole categories on turns 1–3.
+      // Require a transition and a corroborating previous wave or record.
+      // Never mark a category just because several items are visible.
+      if (!early || (n>1 && (!board.beforePurchase || previous!==n-1))) return;
+      const batch=solids.filter(i=>!before.has(location(i)));
+      if (batch.length<3 || batch.some(i=>i.kind==null || i.rarity==null || i.item_id)) return;
+      const type=batch[0].kind;
+      if (batch.some(i=>i.kind!==type) || new Set(batch.map(i=>i.rarity)).size<2 ||
+          board.items.some(i=>i.partial && i.kind===type)) return;
+      if (n===1) {
+        waves.set(1,type);
+        return;
+      }
+      const prior=waves.get(previous);
+      const existing=new Set(before.values());
+      if (existing.has(type) || !existing.size) return;
+      const supported=prior!=null && prior!==type && existing.has(prior);
+      if (!supported && ![...confirmed.keys()].some(t=>existing.has(t))) return;
+      if (supported && !confirmed.has(prior)) inferred.set(prior,previous);
+      if (!confirmed.has(type)) inferred.set(type,n);
+      waves.set(n,type);
+    }
+    function ingest(result) {
+      const state=()=>categories.map((_,t)=>source(t)+(labels.has(t)?'+':'')).join('|');
+      const old=state();
+      for (const id of result.identified || []) {
+        const t=Number(id);
+        if (/^[0-5]$/.test(String(id)) && !labels.has(t)) labels.set(t,true);
+      }
+      for (const [ids,label] of [[result.board?.revealed,'已购线索'],[result.revealed,'线索记录']]) {
+        for (const id of ids || []) {
+          if (!/^[0-5]$/.test(String(id))) continue;
+          const t=Number(id);
+          if (!confirmed.has(t)) confirmed.set(t,label);
+          inferred.delete(t);
+        }
+      }
+      observe(result.board);
+      return state()!==old;
+    }
+    return {ingest,source,
+      get types(){return categories.map((_,t)=>t).filter(has);},
+      get identified(){return [...labels.keys()].filter(t=>labels.get(t));},
+      hasLabels:t=>labels.has(t),
+      setLabels(t,active){if (labels.has(t)) labels.set(t,active);},
+      inferred:t=>!manual.has(t) && inferred.has(t),
+      set:(t,value)=>manual.set(t,value),
+      manual:t=>manual.has(t),
+      clear(){
+        confirmed.clear();inferred.clear();manual.clear();labels.clear();
+        seen.clear();waves.clear();before.clear();round=previous=0;
+      }};
+  }
+
   function book() {
-    const groups = new Map(), muted = new Set();
-    const detected=new Set(), overrides=new Map();
-    const revealed=type=>overrides.get(type) ?? detected.has(type);
+    const groups = new Map(), muted = new Set(), outlines=revealLog();
     function ingest(result, automatic) {
       const batch = new Set();
-      let changed = false, newest = false;
-      for (const id of [...(result.revealed || []), ...(result.board?.revealed || [])]) {
-        if (!/^[0-5]$/.test(String(id))) continue;
-        const type=Number(id);
-        if (detected.has(type)) continue;
-        detected.add(type);
-        changed=true;
-      }
+      let changed=outlines.ingest(result), newest=false;
       const entries = [...(result.candidates || []), ...(result.facts || [])];
       for (const c of entries) {
         if (!c.kind && result.latestIndex === null && result.candidates[0] === c) {
@@ -64,10 +149,12 @@
       return {changed,newest};
     }
     return {groups,ingest,remove(row){groups.delete(key(row)); muted.add(key(row));},
-      get revealed(){return categories.map((_,type)=>type).filter(revealed);},
-      setRevealed(type,value){overrides.set(type,value);},
-      manual(type){return overrides.has(type);},
-      clear(){groups.clear(); muted.clear(); detected.clear(); overrides.clear();}};
+      get revealed(){return outlines.types;},
+      get identified(){return outlines.identified;},
+      hasLabels:outlines.hasLabels,setLabels:outlines.setLabels,
+      setRevealed:outlines.set,manual:outlines.manual,
+      revealSource:outlines.source,inferred:outlines.inferred,
+      clear(){groups.clear(); muted.clear(); outlines.clear();}};
   }
 
   function assess(c, {catalog,config,rounding}, minCount=0,maxCount=120,areaLimit=120) {
@@ -228,6 +315,52 @@
   }
 
 
+  // An outline and a category label are different facts. Both can rule out
+  // an anonymous rectangle, but only a complete outline set closes the type
+  // for additional value. Never use a filtered lot to prove its own exclusion.
+  function categoryEvidence(m,context) {
+    const shown=new Set(), identified=new Set();
+    if (!m?.universal || (m.covered && !m.fullSeen)) return {shown,identified};
+    const present=t=>m.lots.some(g=>g.goods.every(i=>i.type===t));
+    const dashed=t=>m.hints?.some(h=>h.kind===t);
+    for (const id of context.revealed || []) {
+      const t=Number(id);
+      if (present(t) && !dashed(t) && !m.excluded?.some(h=>h.kind===t)) shown.add(t);
+    }
+    for (const id of context.identified || []) {
+      const t=Number(id);
+      if (present(t) || dashed(t)) identified.add(t);
+    }
+    return {shown,identified};
+  }
+
+  function filterOutlines(m,{shown,identified},config) {
+    if (!m?.count || (!shown.size && !identified.size)) return {m};
+    const excluded=new Set([...shown,...identified]);
+    const lots=[];
+    for (const g of m.lots) {
+      const types=new Set(g.goods.map(i=>i.type));
+      // A named, manually pinned or catalogue-unique type is already known.
+      if (g.kind!=null || types.size===1) {lots.push(g);continue;}
+      const removed=[...types].filter(t=>excluded.has(t));
+      if (!removed.length) {lots.push(g);continue;}
+      const choices=g.goods.filter(i=>!excluded.has(i.type));
+      const model=global.CatalogTabs.modelDistribution(choices,config);
+      if (!model) {
+        const p=g.places[0];
+        return {m,warning:'第 '+(p.row+1)+' 行 '+(p.col+1)+' 列的候选品类都被排除了，请核对轮廓或取消品类标记。'};
+      }
+      const goods=choices.map(i=>({...i,p:model.probabilities.get(i.id)}));
+      const reasons=[];
+      for (const [ids,label] of [[shown,'轮廓已齐'],[identified,'品类已标']]) {
+        const names=removed.filter(t=>ids.has(t) && (ids===shown || !shown.has(t))).map(t=>categories[t].slice(0,2));
+        if (names.length) reasons.push('排除'+names.join('、')+'（'+label+'）');
+      }
+      lots.push({...g,goods,mean:model.mean,reasons,originalCount:g.goods.length});
+    }
+    return {m:{...m,lots,visible:sum(lots,g=>g.mean*g.places.length)}};
+  }
+
   // A hard upper bound (including zero) can exclude colours/categories from
   // an open outline. Narrow only on logical impossibility, never on the mean.
   function restrictBoard(m,clues) {
@@ -257,7 +390,8 @@
           const p=sum(choices,i=>i.p);
           const goods=choices.map(i=>({...i,p:i.p/p}));
           const mean=goods.length===1 ? goods[0].price : sum(goods,i=>i.p*i.price);
-          lots.push({...g,goods,mean});
+          const reasons=[...new Set([...(g.reasons || []),name(c)+'线索限制'])];
+          lots.push({...g,goods,mean,reasons,originalCount:g.originalCount ?? g.goods.length});
           adjustment+=(mean-g.mean)*g.places.length;
           changed=true;
         }
@@ -299,14 +433,22 @@
     const {catalog,config}=context;
     const universal=!!(context.universal || m?.universal);
     const inputs=[...clues].filter(c=>universal || c.category!=='4');
+    const evidence=categoryEvidence(m,context);
+    const {shown,identified}=evidence;
+    const filtered=filterOutlines(m,evidence,config);
+    m=filtered.m;
     const base=m?.visible || 0;
-    const before=global.Opening.conflict(m,inputs);
+    const before=global.Opening.conflict(m,inputs) || filtered.warning;
     const narrowed=universal && !before ? restrictBoard(m,inputs) : {m,savings:new Map()};
     m=narrowed.m;
     const rows=inputs.map(c=>prepare(c,m,context));
-    const result={base,rows,net:0,amount:base,hasValue:!!m?.count};
+    const result={base,rows,net:0,amount:base,hasValue:!!m?.count,shown,identified};
     result.warning=before || narrowed.warning || (universal && nestedConflict(rows));
-    if (result.warning) return result;
+    if (result.warning) {
+      // Keep correction controls available if the marks conflict.
+      if (shown.size || identified.size) result.focus=categorySummary(m,[],catalog,config);
+      return result;
+    }
     const parts=new Map();
     for (const r of rows) {
       const part=partition(r.c);
@@ -333,17 +475,6 @@
     }
 
     const priced=rows.filter(r=>r.amount!=null && !r.error);
-    // Only close a category after an unobscured frame and at least one
-    // attributable lot. Dashed marks and rejected outlines are not priced yet.
-    const shown=new Set();
-    if (universal && m?.count && (!m.covered || m.fullSeen)) {
-      for (const id of context.revealed || []) {
-        const type=Number(id);
-        if (m.lots.some(g=>g.goods.every(i=>i.type===type)) &&
-            !m.hints?.some(h=>h.kind===type) && !m.excluded?.some(h=>h.kind===type)) shown.add(type);
-      }
-    }
-    result.shown=shown;
     result.net=reconcile(m,priced,catalog,config,universal,shown);
     result.hasValue ||= priced.length>0;
     if (universal) result.focus=categorySummary(m,priced,catalog,config);
@@ -490,7 +621,13 @@
           }
         }
         if (narrowed && delta>=epsilon) facts.push('仅补估'+labels(fresh));
-        if (delta>=epsilon) facts.push('约 '+format(units)+' 件 × '+priceText(avg));
+        if (delta>=epsilon && byTiles && universal && r.marks.length) {
+          // An area clue pays by cell. Its effective mean item count can
+          // be smaller than the number of dashed items actually on screen.
+          facts.push('已见虚线 '+r.marks.length+' 件');
+          const remaining=amount-deduct;
+          facts.push('约 '+format(remaining)+' 格 × '+priceText(delta/remaining)+'/格');
+        } else if (delta>=epsilon) facts.push('约 '+format(units)+' 件 × '+priceText(avg));
         else if (!pending.length && !r.countCovered) facts.push('无新增');
         r.explanation=facts.join(' · ');
       } else {
@@ -630,6 +767,8 @@
       amount.dataset.focusCategory=String(type);
       return {amount,count};
     });
+    const overview=add(caption,'span','','focus-reveals');
+    overview.dataset.focusReveals='';
     const breakdown=add(focus,'div','','focus-breakdown');
     const displayPart=entry=>entry?.amount==null ? '—' :
       (entry.estimated ? '约 '+priceText(entry.amount) : money(Math.round(entry.amount)));
@@ -643,10 +782,20 @@
     }
     function showCategories(result) {
       const totals=result.focus;
-      focus.hidden=!!result.warning;
+      focus.hidden=!!result.warning && !totals;
       subtotal.textContent=displayPart(totals);
       showCount(totalCount,totals);
       const flags=data.revealed;
+      const tagged=data.identified.filter(t=>!flags.includes(t));
+      const active=t=>result.shown?.has(t);
+      const list=ids=>ids.map(t=>categories[t].slice(0,2)+(data.inferred(t)?'（推断）':'')).join('、');
+      const ready=flags.filter(active), pending=flags.filter(t=>!active(t));
+      overview.hidden=!flags.length && !tagged.length;
+      overview.textContent=[ready.length ? '轮廓已齐　'+list(ready) : '',
+        tagged.length ? '仅标品类　'+list(tagged) : '',
+        pending.length ? '待核对　'+list(pending) : ''].filter(Boolean).join(' · ');
+      overview.title=[...flags.map(t=>categories[t]+' · '+data.revealSource(t)),
+        ...tagged.map(t=>categories[t]+' · 线索记录，仅标明品质与品类')].join('\n');
       breakdown.replaceChildren();
       fields.forEach(({amount:field,count},index)=>{
         const entry=totals?.parts[index];
@@ -663,15 +812,27 @@
         if (entry.source) facts.push(entry.source);
         else if (entry.clues) facts.push(entry.clues+' 组品类线索已扣重');
         const checked=flags.includes(entry.type);
-        const active=result.shown?.has(entry.type);
-        if (checked && !active) facts.push('待核对完整棋盘');
-        add(line,'span',facts.join(' · ') || '暂无明确品类信息');
-        const toggle=add(line,'button',checked ? (active?'已看全':'待核对') : '未看全','focus-toggle');
+        const inferred=data.inferred(entry.type);
+        if (checked) facts.unshift(data.revealSource(entry.type));
+        if (checked && !active(entry.type)) facts.push('待核对完整棋盘');
+        const labeled=tagged.includes(entry.type);
+        if (labeled) facts.unshift(result.identified.has(entry.type) ? '仅标品类' : '品类待核对');
+        const note=add(line,'span',facts.join(' · ') || '暂无明确品类信息');
+        if (!checked && data.hasLabels(entry.type)) {
+          const toggle=add(note,'button',labeled?'取消标记':'恢复品类标记','plain-link');
+          toggle.type='button';
+          toggle.dataset.focusLabel=entry.type;
+          toggle.title=(labeled?'取消':'恢复')+'本局'+entry.label+'的品类排除';
+          toggle.onclick=()=>{data.setLabels(entry.type,!labeled);draw();};
+        }
+        const status=!active(entry.type) ? '待核对' : inferred ? '推断已齐' : '已看全';
+        const toggle=add(line,'button',checked ? status : '未看全','focus-toggle');
+        toggle.classList.toggle('is-inferred',inferred);
         toggle.type='button';
         toggle.dataset.focusReveal=entry.type;
         toggle.setAttribute('aria-pressed',String(checked));
         toggle.setAttribute('aria-label',entry.label+'轮廓已看全');
-        toggle.title=(data.manual(entry.type)?'手动设置 · ':checked?'自动识别 · ':'')+
+        toggle.title=(checked || data.manual(entry.type) ? data.revealSource(entry.type)+' · ' : '')+
           (checked ? '点击取消整类标记' : '确认已看到该类全部轮廓');
         toggle.onclick=()=>{
           data.setRevealed(entry.type,!checked);
@@ -679,16 +840,16 @@
           breakdown.querySelector('[data-focus-reveal="'+entry.type+'"]').focus({preventScroll:true});
         };
       });
-      add(breakdown,'p','整类轮廓都已显示时，可点「未看全」补记。已看全的品类保留原估值，跨品类件数和占格不再为它补价。换局清空标记。');
+      add(breakdown,'p','仅标品类时，其他未知轮廓会排除该类，虚线仍可参与线索估价。轮廓已齐后不再补估，推断可手动修正。清空本局会重置标记。');
     }
 
     const signed=v=>Math.abs(v)<epsilon ? '0 万' : (v>0 ? '＋' : '−')+priceText(Math.abs(v));
     function draw() {
       const result=combine(opening.current,data.groups.values(),{catalog,config,universal:true,
-        revealed:data.revealed,rounding:form.elements.rounding.value});
+        revealed:data.revealed,identified:data.identified,rounding:form.elements.rounding.value});
       const {base,net,rows,amount,warning}=result;
       opening.preview(result.board);
-      const any=!!opening.current || rows.length>0;
+      const any=!!opening.current || rows.length>0 || data.revealed.length>0 || focusTypes.some(data.hasLabels);
       summary.hidden=!any;
       showCategories(result);
       summary.classList.toggle('is-warning',!!warning);
