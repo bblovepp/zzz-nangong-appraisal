@@ -760,12 +760,16 @@
     const fields=focusTypes.map(type=>{
       const part=add(columns,'span');
       const label=add(part,'span','','focus-label');
-      add(label,'span',categories[type]);
+      const name=add(label,'span',categories[type].slice(0,2),'focus-name');
+      add(name,'span',categories[type].slice(2),'focus-name-tail');
+      name.title=categories[type];
       const count=add(label,'span','—','focus-count');
       count.dataset.focusCount=String(type);
+      const badge=add(label,'span','','focus-ready');
+      badge.dataset.focusReady=String(type);
       const amount=add(part,'b','—');
       amount.dataset.focusCategory=String(type);
-      return {amount,count};
+      return {type,label,amount,count,badge};
     });
     const overview=add(caption,'span','','focus-reveals');
     overview.dataset.focusReveals='';
@@ -789,17 +793,24 @@
       const tagged=data.identified.filter(t=>!flags.includes(t));
       const active=t=>result.shown?.has(t);
       const list=ids=>ids.map(t=>categories[t].slice(0,2)+(data.inferred(t)?'（推断）':'')).join('、');
-      const ready=flags.filter(active), pending=flags.filter(t=>!active(t));
-      overview.hidden=!flags.length && !tagged.length;
-      overview.textContent=[ready.length ? '轮廓已齐　'+list(ready) : '',
-        tagged.length ? '仅标品类　'+list(tagged) : '',
+      const pending=flags.filter(t=>!active(t));
+      overview.hidden=!pending.length && !tagged.length;
+      overview.textContent=[tagged.length ? '仅标品类　'+list(tagged) : '',
         pending.length ? '待核对　'+list(pending) : ''].filter(Boolean).join(' · ');
-      overview.title=[...flags.map(t=>categories[t]+' · '+data.revealSource(t)),
+      overview.title=[...pending.map(t=>categories[t]+' · '+data.revealSource(t)),
         ...tagged.map(t=>categories[t]+' · 线索记录，仅标明品质与品类')].join('\n');
       breakdown.replaceChildren();
-      fields.forEach(({amount:field,count},index)=>{
+      fields.forEach(({type,label,amount:field,count,badge},index)=>{
         const entry=totals?.parts[index];
         showCount(count,entry);
+        const inferred=data.inferred(type);
+        const ready=!!entry && !result.warning && !!active(type);
+        badge.hidden=!ready;
+        badge.textContent=ready ? (inferred?'已齐?':'已齐') : '';
+        badge.title=ready ? categories[type]+'轮廓已齐 · '+data.revealSource(type)+'，展开小计可修正' : '';
+        badge.classList.toggle('is-inferred',inferred);
+        label.classList.toggle('has-ready',ready);
+        label.classList.toggle('is-long',inferred || count.textContent.length>3);
         field.textContent=displayPart(entry);
         field.classList.toggle('is-unknown',entry?.amount==null);
         if (!entry) return;
@@ -812,7 +823,6 @@
         if (entry.source) facts.push(entry.source);
         else if (entry.clues) facts.push(entry.clues+' 组品类线索已扣重');
         const checked=flags.includes(entry.type);
-        const inferred=data.inferred(entry.type);
         if (checked) facts.unshift(data.revealSource(entry.type));
         if (checked && !active(entry.type)) facts.push('待核对完整棋盘');
         const labeled=tagged.includes(entry.type);
